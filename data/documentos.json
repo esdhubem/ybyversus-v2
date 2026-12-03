@@ -1,5 +1,13 @@
 [
   {
+    "id": "blog",
+    "titulo": "Blog",
+    "url": "https://ybyversus.org/blog/",
+    "versao": "1.0",
+    "data": "2026-12-01",
+    "menuTopo": true
+  },
+  {
     "id": "sobre",
     "titulo": "Sobre o YBY",
     "url": "https://ybyversus.org/blog/",
@@ -13,19 +21,11 @@
     "url": "https://ybyversus.org/blog/",
     "versao": "1.0",
     "data": "2026-12-01",
-    "menuTopo": false
+    "menuTopo": true
   },
   {
     "id": "manifesto",
     "titulo": "Manifesto",
-    "url": "https://ybyversus.org/blog/",
-    "versao": "1.0",
-    "data": "2026-12-01",
-    "menuTopo": true
-  },
-  {
-    "id": "blog",
-    "titulo": "Blog",
     "url": "https://ybyversus.org/blog/",
     "versao": "1.0",
     "data": "2026-12-01",

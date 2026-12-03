@@ -365,6 +365,7 @@
     const onboardingCard = document.getElementById('onboarding-card');
     const summaryCard = document.getElementById('my-profile-summary');
     const accountCard = document.getElementById('account-settings-card');
+    const logoutBtn = document.getElementById('btn-logout');
     const mutesPanel = document.getElementById('mutes-blocks-panel');
     const recadoSub = document.getElementById('seu-recado-sublabel');
     const recadoAvatar = document.getElementById('seu-recado-avatar');
@@ -373,11 +374,12 @@
     onboardingCard?.classList.toggle('hidden', !state.user || Boolean(state.profile));
     summaryCard?.classList.toggle('hidden', !state.profile);
     accountCard?.classList.toggle('hidden', !state.user);
+    logoutBtn?.classList.toggle('hidden', !state.user);
     mutesPanel?.classList.toggle('hidden', !state.profile);
 
     if (state.user) {
       const emailEl = document.getElementById('account-email-label');
-      if (emailEl) emailEl.textContent = `Conectado como ${state.user.email || ''}`;
+      if (emailEl) emailEl.textContent = `E-mail da conta: ${state.user.email || ''}`;
     }
 
     if (state.profile) {
@@ -854,12 +856,9 @@
     });
 
     document.getElementById('btn-export-my-data')?.addEventListener('click', exportMyData);
-    document.getElementById('btn-delete-account-info')?.addEventListener('click', () => {
-      showNotice(
-        'Excluir conta e dados',
-        'A exclusão definitiva da conta de autenticação requer uma função de servidor (Edge Function). Na Etapa 4 esse botão acionará a exclusão completa.'
-      );
-    });
+    document.getElementById('btn-delete-account-info')?.addEventListener('click', () => openModal('modal-delete-account'));
+    document.getElementById('btn-close-delete')?.addEventListener('click', () => closeModal('modal-delete-account'));
+    document.getElementById('btn-cancel-delete')?.addEventListener('click', () => closeModal('modal-delete-account'));
 
     document.getElementById('btn-save-hidden-words')?.addEventListener('click', () => {
       localStorage.setItem(STORAGE.HIDDEN_WORDS, document.getElementById('hidden-words-input').value);
@@ -925,7 +924,22 @@
     });
     document.getElementById('btn-footer-transparency')?.addEventListener('click', () => {
       window.location.hash = '#presenca';
-      setTimeout(() => document.getElementById('transparency-section')?.focus(), 50);
+      setTimeout(() => {
+        const sec = document.getElementById('transparency-section');
+        if (sec) {
+          sec.open = true;
+          sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          sec.focus();
+        }
+      }, 60);
+    });
+    document.getElementById('btn-presenca-transparency')?.addEventListener('click', () => {
+      const sec = document.getElementById('transparency-section');
+      if (sec) {
+        sec.open = true;
+        sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        sec.focus();
+      }
     });
   });
 })(typeof window !== 'undefined' ? window : globalThis);

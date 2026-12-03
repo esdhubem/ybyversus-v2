@@ -1,4 +1,8 @@
 {
+  "supabase": {
+    "url": "https://hwtinbfhsywuahcvnrmk.supabase.co",
+    "anonKey": "sb_publishable__XiIw7yXoT8gtYfjulVE0A_lxEFVkN9"
+  },
   "flags": {
     "chipFediverso": false,
     "chipSeguindo": false

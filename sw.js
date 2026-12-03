@@ -1,8 +1,12 @@
-const CACHE_NAME = 'ybyversus-v2-etapa1-v1';
+const CACHE_NAME = 'ybyversus-v2-etapa2-v1';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './css/styles.css',
+  './vendor/supabase.min.js',
+  './vendor/qrcode.min.js',
+  './js/supabase-client.js',
+  './js/bioperfil.js',
   './js/app.js',
   './manifest.json',
   './assets/logo-arara.png',

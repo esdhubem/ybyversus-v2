@@ -1,19 +1,16 @@
 /**
- * YBY versus — Etapa 1
- * Base limpa: Praça em ordem do tempo, dados em /data/*.json,
- * menu enxuto e Configurações/Documentos.
+ * YBY versus — Etapa 1 + Etapa 2
+ * Praça em ordem do tempo, Supabase Auth, BioPerfil e Configurações.
  */
 (function (root) {
   'use strict';
 
   const STORAGE = {
     THEME: 'yby_v2_theme',
-    FONT_SIZE: 'yby_v2_font_size'
+    FONT_SIZE: 'yby_v2_font_size',
+    HIDDEN_WORDS: 'yby_v2_hidden_words'
   };
 
-  /**
-   * Ordena postagens por data decrescente (mais recente primeiro).
-   */
   function sortPostsByDateDesc(posts) {
     if (!Array.isArray(posts)) return [];
     return posts.slice().sort((a, b) => {
@@ -23,10 +20,6 @@
     });
   }
 
-  /**
-   * Agrupa 3 ou mais postagens consecutivas da mesma pessoa em:
-   * - primeiro item visível + bloco expansível "mais N posts de @x"
-   */
   function groupConsecutivePosts(sortedPosts) {
     if (!Array.isArray(sortedPosts) || sortedPosts.length === 0) return [];
     const blocks = [];
@@ -75,7 +68,11 @@
     posts: [],
     filter: 'tudo',
     query: '',
-    isDev: new URLSearchParams(window.location.search).get('dev') === '1'
+    isDev: new URLSearchParams(window.location.search).get('dev') === '1',
+    user: null,
+    profile: null,
+    visitorPreview: false,
+    reportTarget: null
   };
 
   const DEV_SAMPLE_POSTS = [
@@ -238,6 +235,13 @@
     return card;
   }
 
+  function getHiddenWords() {
+    return (localStorage.getItem(STORAGE.HIDDEN_WORDS) || '')
+      .split(',')
+      .map((w) => w.trim().toLowerCase())
+      .filter(Boolean);
+  }
+
   function renderFeed() {
     const feed = document.getElementById('saberes-feed');
     if (!feed) return;
@@ -246,10 +250,14 @@
     document.getElementById('dev-banner')?.classList.toggle('hidden', !(state.isDev && state.posts.length === 0));
 
     const q = state.query.trim().toLowerCase();
+    const hiddenWords = getHiddenWords();
+
     const filtered = sortPostsByDateDesc(sourcePosts).filter((p) => {
       if (state.filter === 'praca' && p.origin && p.origin !== 'praca') return false;
+      const hay = `${p.title || ''} ${p.body || ''} ${p.authorName || ''} ${p.authorHandle || ''}`.toLowerCase();
+      if (hiddenWords.some((w) => hay.includes(w))) return false;
       if (!q) return true;
-      return `${p.title || ''} ${p.body || ''} ${p.authorName || ''} ${p.authorHandle || ''}`.toLowerCase().includes(q);
+      return hay.includes(q);
     });
 
     feed.innerHTML = '';
@@ -331,6 +339,393 @@
     });
   }
 
+  async function syncAuthState() {
+    const sb = root.YbySupabase.getClient();
+    if (!sb) return;
+    const { data } = await sb.auth.getSession();
+    state.user = data?.session?.user || null;
+    state.profile = null;
+
+    if (state.user) {
+      const { data: prof } = await sb
+        .from('profiles')
+        .select('*')
+        .eq('id', state.user.id)
+        .maybeSingle();
+      state.profile = prof || null;
+    }
+
+    updatePresenceUI();
+    await loadMutesAndBlocksUI();
+    await loadAdminPanelUI();
+  }
+
+  function updatePresenceUI() {
+    const citizenCard = document.getElementById('citizen-auth-card');
+    const onboardingCard = document.getElementById('onboarding-card');
+    const summaryCard = document.getElementById('my-profile-summary');
+    const accountCard = document.getElementById('account-settings-card');
+    const mutesPanel = document.getElementById('mutes-blocks-panel');
+    const recadoSub = document.getElementById('seu-recado-sublabel');
+    const recadoAvatar = document.getElementById('seu-recado-avatar');
+
+    citizenCard?.classList.toggle('hidden', Boolean(state.user));
+    onboardingCard?.classList.toggle('hidden', !state.user || Boolean(state.profile));
+    summaryCard?.classList.toggle('hidden', !state.profile);
+    accountCard?.classList.toggle('hidden', !state.user);
+    mutesPanel?.classList.toggle('hidden', !state.profile);
+
+    if (state.user) {
+      const emailEl = document.getElementById('account-email-label');
+      if (emailEl) emailEl.textContent = `Conectado como ${state.user.email || ''}`;
+    }
+
+    if (state.profile) {
+      const avatarUrl = root.YbySupabase.getPublicAvatarUrl(state.profile.photo_path);
+      const sumAvatar = document.getElementById('summary-avatar');
+      const sumName = document.getElementById('summary-name');
+      const sumSlug = document.getElementById('summary-slug');
+      if (sumAvatar) sumAvatar.src = avatarUrl;
+      if (sumName) sumName.textContent = state.profile.display_name;
+      if (sumSlug) sumSlug.textContent = `@${state.profile.slug}`;
+      if (recadoSub) recadoSub.textContent = 'Recados em vídeo na Etapa 4';
+      if (recadoAvatar) recadoAvatar.src = avatarUrl;
+    } else {
+      if (recadoSub) recadoSub.textContent = 'Crie seu perfil para postar';
+      if (recadoAvatar) recadoAvatar.src = 'assets/logo-arara.png';
+    }
+  }
+
+  async function loadMutesAndBlocksUI() {
+    const sb = root.YbySupabase.getClient();
+    const mutedUl = document.getElementById('muted-profiles-list');
+    const blockedUl = document.getElementById('blocked-profiles-list');
+    if (!sb || !state.profile || !mutedUl || !blockedUl) return;
+
+    const [{ data: mutes }, { data: blocks }] = await Promise.all([
+      sb.from('mutes').select('muted_id, profiles!mutes_muted_id_fkey(slug, display_name)').eq('muter_id', state.profile.id),
+      sb.from('blocks').select('blocked_id, profiles!blocks_blocked_id_fkey(slug, display_name)').eq('blocker_id', state.profile.id)
+    ]);
+
+    mutedUl.innerHTML = (mutes || []).length ? '' : '<li class="doc-meta">Nenhum perfil silenciado.</li>';
+    (mutes || []).forEach((m) => {
+      const li = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = m.profiles ? `${m.profiles.display_name} (@${m.profiles.slug})` : m.muted_id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'link-btn';
+      btn.textContent = 'Desfazer';
+      btn.addEventListener('click', async () => {
+        await sb.from('mutes').delete().eq('muter_id', state.profile.id).eq('muted_id', m.muted_id);
+        loadMutesAndBlocksUI();
+      });
+      li.appendChild(label);
+      li.appendChild(btn);
+      mutedUl.appendChild(li);
+    });
+
+    blockedUl.innerHTML = (blocks || []).length ? '' : '<li class="doc-meta">Nenhum perfil bloqueado.</li>';
+    (blocks || []).forEach((b) => {
+      const li = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = b.profiles ? `${b.profiles.display_name} (@${b.profiles.slug})` : b.blocked_id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'link-btn';
+      btn.textContent = 'Desbloquear';
+      btn.addEventListener('click', async () => {
+        await sb.from('blocks').delete().eq('blocker_id', state.profile.id).eq('blocked_id', b.blocked_id);
+        loadMutesAndBlocksUI();
+      });
+      li.appendChild(label);
+      li.appendChild(btn);
+      blockedUl.appendChild(li);
+    });
+  }
+
+  async function loadAdminPanelUI() {
+    const sb = root.YbySupabase.getClient();
+    const card = document.getElementById('admin-panel-card');
+    const list = document.getElementById('admin-reports-list');
+    if (!card || !list) return;
+
+    const isAdmin = Boolean(state.profile && state.profile.role === 'admin');
+    card.classList.toggle('hidden', !isAdmin);
+    if (!isAdmin || !sb) return;
+
+    const { data: reports } = await sb
+      .from('reports')
+      .select('id, target_type, target_id, category, details, status, created_at')
+      .order('created_at', { ascending: false });
+
+    list.innerHTML = (reports || []).length ? '' : '<li class="doc-meta">Nenhuma denúncia na fila.</li>';
+    (reports || []).forEach((r) => {
+      const li = document.createElement('li');
+      li.className = 'admin-report-item';
+
+      const info = document.createElement('div');
+      info.innerHTML = `<strong>${r.category}</strong> (${r.target_type})<br><span class="doc-meta">${r.details || 'Sem detalhes'}</span>`;
+
+      const select = document.createElement('select');
+      ['pendente', 'em_analise', 'resolvida', 'descartada'].forEach((st) => {
+        const opt = document.createElement('option');
+        opt.value = st;
+        opt.textContent = st;
+        opt.selected = r.status === st;
+        select.appendChild(opt);
+      });
+      select.addEventListener('change', async () => {
+        await sb.from('reports').update({ status: select.value }).eq('id', r.id);
+      });
+
+      li.appendChild(info);
+      li.appendChild(select);
+      list.appendChild(li);
+    });
+  }
+
+  async function openProfileEditor() {
+    const sb = root.YbySupabase.getClient();
+    if (!state.user || !sb) return;
+
+    const nameEl = document.getElementById('prof-name');
+    const slugEl = document.getElementById('prof-slug');
+    const bioEl = document.getElementById('prof-bio');
+    const tagsEl = document.getElementById('prof-tags');
+    const linksEl = document.getElementById('prof-links');
+    const termsBox = document.getElementById('terms-accept-box');
+    const acceptEl = document.getElementById('prof-accept-terms');
+
+    if (state.profile) {
+      nameEl.value = state.profile.display_name || '';
+      slugEl.value = state.profile.slug || '';
+      bioEl.value = state.profile.bio || '';
+      tagsEl.value = (state.profile.tags || []).join(', ');
+      termsBox.classList.add('hidden');
+      acceptEl.required = false;
+
+      const [{ data: links }, { data: contacts }] = await Promise.all([
+        sb.from('profile_links').select('label, url').eq('profile_id', state.profile.id).order('position'),
+        sb.from('profile_contacts').select('channel, value, visible').eq('profile_id', state.profile.id)
+      ]);
+      linksEl.value = (links || []).map((l) => `${l.label} | ${l.url}`).join('\n');
+      ['whatsapp', 'telefone', 'email', 'site'].forEach((ch) => {
+        const found = (contacts || []).find((c) => c.channel === ch);
+        document.getElementById(`contact-${ch}`).value = found ? found.value : '';
+        document.getElementById(`vis-${ch}`).checked = found ? Boolean(found.visible) : false;
+      });
+    } else {
+      document.getElementById('form-profile-editor')?.reset();
+      termsBox.classList.remove('hidden');
+      acceptEl.required = true;
+    }
+
+    openModal('modal-profile-editor');
+  }
+
+  async function saveProfileForm(e) {
+    e.preventDefault();
+    const sb = root.YbySupabase.getClient();
+    const fb = document.getElementById('editor-feedback');
+    if (!sb || !state.user) return;
+
+    fb.classList.add('hidden');
+
+    const displayName = document.getElementById('prof-name').value.trim();
+    const slug = document.getElementById('prof-slug').value.trim().toLowerCase();
+    const bio = document.getElementById('prof-bio').value.trim();
+    const tags = document.getElementById('prof-tags').value
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .slice(0, 3);
+
+    const fileInput = document.getElementById('prof-photo');
+    let photoPath = state.profile ? state.profile.photo_path : null;
+
+    try {
+      if (fileInput.files && fileInput.files[0]) {
+        const cleanBlob = await root.YbySupabase.stripExifAndCompress(fileInput.files[0]);
+        const path = `${state.user.id}/avatar-${Date.now()}.jpg`;
+        const { error: upErr } = await sb.storage.from('avatars').upload(path, cleanBlob, {
+          contentType: 'image/jpeg',
+          upsert: true
+        });
+        if (upErr) throw upErr;
+        photoPath = path;
+      }
+
+      if (!state.profile) {
+        const termosDoc = state.documents.find((d) => d.id === 'termos') || { versao: '1.0' };
+        const { error: termErr } = await sb.from('terms_acceptances').insert({
+          user_id: state.user.id,
+          doc_version: termosDoc.versao || '1.0'
+        });
+        if (termErr) throw termErr;
+      }
+
+      const { error: profErr } = await sb.from('profiles').upsert({
+        id: state.user.id,
+        slug,
+        display_name: displayName,
+        photo_path: photoPath,
+        bio,
+        tags
+      });
+      if (profErr) throw profErr;
+
+      // Salvar links (substitui lista própria)
+      await sb.from('profile_links').delete().eq('profile_id', state.user.id);
+      const parsedLinks = root.YbyBioPerfil.parseLinksText(document.getElementById('prof-links').value);
+      if (parsedLinks.length > 0) {
+        await sb.from('profile_links').insert(
+          parsedLinks.map((l) => ({
+            profile_id: state.user.id,
+            label: l.label,
+            url: l.url,
+            position: l.position
+          }))
+        );
+      }
+
+      // Salvar contatos
+      for (const ch of ['whatsapp', 'telefone', 'email', 'site']) {
+        const val = document.getElementById(`contact-${ch}`).value.trim();
+        const vis = document.getElementById(`vis-${ch}`).checked;
+        if (val) {
+          await sb.from('profile_contacts').upsert(
+            { profile_id: state.user.id, channel: ch, value: val, visible: vis },
+            { onConflict: 'profile_id,channel' }
+          );
+        } else {
+          await sb.from('profile_contacts').delete().eq('profile_id', state.user.id).eq('channel', ch);
+        }
+      }
+
+      await syncAuthState();
+      closeModal('modal-profile-editor');
+      window.location.hash = `#/u/${slug}`;
+    } catch (err) {
+      fb.textContent = err.message || 'Erro ao salvar perfil.';
+      fb.classList.remove('hidden');
+    }
+  }
+
+  function handleRoute() {
+    const hash = window.location.hash || '';
+    const match = hash.match(/^#\/u\/([a-z0-9_]{3,30})$/i);
+    if (match) {
+      switchView('bioperfil');
+      root.YbyBioPerfil.loadBioPerfilBySlug(match[1].toLowerCase(), {
+        user: state.user,
+        visitorPreview: state.visitorPreview,
+        openProfileEditor,
+        openContactSheet,
+        openReportModal,
+        toggleFollow,
+        toggleMute,
+        toggleBlock
+      });
+    } else if (hash === '#tempo') {
+      switchView('tempo');
+    } else if (hash === '#presenca') {
+      switchView('presenca');
+    } else {
+      switchView('praca');
+    }
+  }
+
+  async function toggleFollow(targetId, isFollowing, slug) {
+    const sb = root.YbySupabase.getClient();
+    if (!sb || !state.profile) return;
+    if (isFollowing) {
+      await sb.from('follows').delete().eq('follower_id', state.profile.id).eq('following_id', targetId);
+    } else {
+      await sb.from('follows').insert({ follower_id: state.profile.id, following_id: targetId });
+    }
+    handleRoute();
+  }
+
+  async function toggleMute(targetId, isMuted, slug) {
+    const sb = root.YbySupabase.getClient();
+    if (!sb || !state.profile) return;
+    if (isMuted) {
+      await sb.from('mutes').delete().eq('muter_id', state.profile.id).eq('muted_id', targetId);
+    } else {
+      await sb.from('mutes').insert({ muter_id: state.profile.id, muted_id: targetId });
+    }
+    await loadMutesAndBlocksUI();
+    handleRoute();
+  }
+
+  async function toggleBlock(targetId, isBlocked, slug) {
+    const sb = root.YbySupabase.getClient();
+    if (!sb || !state.profile) return;
+    if (isBlocked) {
+      await sb.from('blocks').delete().eq('blocker_id', state.profile.id).eq('blocked_id', targetId);
+    } else {
+      await sb.from('blocks').insert({ blocker_id: state.profile.id, blocked_id: targetId });
+    }
+    await loadMutesAndBlocksUI();
+    handleRoute();
+  }
+
+  function openContactSheet(contacts) {
+    const list = document.getElementById('contact-sheet-list');
+    if (!list) return;
+    list.innerHTML = '';
+    contacts.forEach((c) => {
+      const a = document.createElement('a');
+      a.className = 'doc-link';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      if (c.channel === 'whatsapp') a.href = `https://wa.me/${c.value.replace(/\D/g, '')}`;
+      else if (c.channel === 'telefone') a.href = `tel:${c.value}`;
+      else if (c.channel === 'email') a.href = `mailto:${c.value}`;
+      else a.href = c.value;
+      a.textContent = `${c.channel.toUpperCase()}: ${c.value}`;
+      list.appendChild(a);
+    });
+    openModal('modal-contact-sheet');
+  }
+
+  function openReportModal(targetType, targetId) {
+    state.reportTarget = { targetType, targetId };
+    openModal('modal-report');
+  }
+
+  async function exportMyData() {
+    const sb = root.YbySupabase.getClient();
+    if (!sb || !state.user) return;
+    const uid = state.user.id;
+    const [p, l, c, f, b, m, t] = await Promise.all([
+      sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
+      sb.from('profile_links').select('*').eq('profile_id', uid),
+      sb.from('profile_contacts').select('*').eq('profile_id', uid),
+      sb.from('follows').select('*').eq('follower_id', uid),
+      sb.from('blocks').select('*').eq('blocker_id', uid),
+      sb.from('mutes').select('*').eq('muter_id', uid),
+      sb.from('terms_acceptances').select('*').eq('user_id', uid)
+    ]);
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      email: state.user.email,
+      profile: p.data,
+      links: l.data || [],
+      contacts: c.data || [],
+      follows: f.data || [],
+      blocks: b.data || [],
+      mutes: m.data || [],
+      termsAcceptances: t.data || []
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `meus-dados-ybyversus-${Date.now()}.json`;
+    a.click();
+  }
+
   async function refreshData() {
     const [config, docs, posts] = await Promise.all([
       fetchJson('data/config.json', state.config),
@@ -360,8 +755,7 @@
 
     window.addEventListener('touchmove', (e) => {
       if (!pulling || !indicator || !ptrText) return;
-      const delta = e.touches[0].clientY - startY;
-      if (delta > 50) {
+      if (e.touches[0].clientY - startY > 50) {
         indicator.classList.remove('hidden');
         ptrText.textContent = 'Solte para atualizar';
       }
@@ -387,29 +781,107 @@
   document.addEventListener('DOMContentLoaded', async () => {
     applyTheme(localStorage.getItem(STORAGE.THEME) || 'light');
     applyFontSize(localStorage.getItem(STORAGE.FONT_SIZE) || 'normal');
+    const hwInput = document.getElementById('hidden-words-input');
+    if (hwInput) hwInput.value = localStorage.getItem(STORAGE.HIDDEN_WORDS) || '';
+
     await refreshData();
+    root.YbySupabase.initSupabase(state.config.supabase);
+    const sb = root.YbySupabase.getClient();
+    if (sb) {
+      sb.auth.onAuthStateChange(() => {
+        syncAuthState().then(handleRoute);
+      });
+    }
+    await syncAuthState();
+    handleRoute();
     setupPullToRefresh();
     registerSW();
+
+    window.addEventListener('hashchange', handleRoute);
 
     document.getElementById('btn-theme')?.addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme');
       applyTheme(current === 'dark' ? 'light' : 'dark');
     });
-
     document.querySelectorAll('[data-set-theme]').forEach((btn) => {
       btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme));
     });
-
     document.querySelectorAll('[data-set-font]').forEach((btn) => {
       btn.addEventListener('click', () => applyFontSize(btn.dataset.setFont));
     });
 
     document.getElementById('btn-topics')?.addEventListener('click', () => {
-      showNotice('Assuntos (#)', 'Os filtros por hashtags dos eixos serão ativados na próxima etapa.');
+      showNotice('Assuntos (#)', 'Os filtros por hashtags dos eixos serão ativados na Etapa 3.');
+    });
+    document.getElementById('btn-seu-recado')?.addEventListener('click', () => {
+      if (!state.user) openModal('modal-auth');
+      else if (!state.profile) openProfileEditor();
+      else showNotice('Seu recado', 'A gravação de vídeos de 24h será ativada na Etapa 4.');
     });
 
-    document.getElementById('btn-seu-recado')?.addEventListener('click', () => {
-      showNotice('Seu recado', 'Em breve: crie seu perfil para postar recados em vídeo de 24h.');
+    document.getElementById('btn-open-auth')?.addEventListener('click', () => openModal('modal-auth'));
+    document.getElementById('btn-close-auth')?.addEventListener('click', () => closeModal('modal-auth'));
+    document.getElementById('form-auth')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) return;
+      const email = document.getElementById('auth-email').value.trim();
+      const fb = document.getElementById('auth-feedback');
+      const { error } = await sb.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: `${window.location.origin}${window.location.pathname}` }
+      });
+      fb.textContent = error ? error.message : 'Link mágico enviado! Verifique seu e-mail.';
+      fb.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-open-onboarding')?.addEventListener('click', openProfileEditor);
+    document.getElementById('btn-edit-my-bioperfil')?.addEventListener('click', openProfileEditor);
+    document.getElementById('btn-view-my-bioperfil')?.addEventListener('click', () => {
+      if (state.profile) {
+        state.visitorPreview = false;
+        window.location.hash = `#/u/${state.profile.slug}`;
+      }
+    });
+    document.getElementById('btn-close-editor')?.addEventListener('click', () => closeModal('modal-profile-editor'));
+    document.getElementById('form-profile-editor')?.addEventListener('submit', saveProfileForm);
+
+    document.getElementById('btn-logout')?.addEventListener('click', async () => {
+      if (sb) await sb.auth.signOut();
+      state.user = null;
+      state.profile = null;
+      updatePresenceUI();
+      window.location.hash = '#praca';
+    });
+
+    document.getElementById('btn-export-my-data')?.addEventListener('click', exportMyData);
+    document.getElementById('btn-delete-account-info')?.addEventListener('click', () => {
+      showNotice(
+        'Excluir conta e dados',
+        'A exclusão definitiva da conta de autenticação requer uma função de servidor (Edge Function). Na Etapa 4 esse botão acionará a exclusão completa.'
+      );
+    });
+
+    document.getElementById('btn-save-hidden-words')?.addEventListener('click', () => {
+      localStorage.setItem(STORAGE.HIDDEN_WORDS, document.getElementById('hidden-words-input').value);
+      renderFeed();
+      showNotice('Privacidade', 'Lista de palavras/hashtags ocultas salva neste aparelho.');
+    });
+
+    document.getElementById('btn-close-contact')?.addEventListener('click', () => closeModal('modal-contact-sheet'));
+    document.getElementById('btn-close-share')?.addEventListener('click', () => closeModal('modal-share'));
+    document.getElementById('btn-close-report')?.addEventListener('click', () => closeModal('modal-report'));
+    document.getElementById('form-report')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb || !state.profile || !state.reportTarget) return;
+      await sb.from('reports').insert({
+        reporter_id: state.profile.id,
+        target_type: state.reportTarget.targetType,
+        target_id: state.reportTarget.targetId,
+        category: document.getElementById('report-category').value,
+        details: document.getElementById('report-details').value.trim()
+      });
+      closeModal('modal-report');
+      showNotice('Denúncia enviada', 'Sua denúncia foi registrada para análise da Administração.');
     });
 
     document.getElementById('btn-search')?.addEventListener('click', () => {
@@ -418,12 +890,10 @@
       document.getElementById('btn-search')?.setAttribute('aria-expanded', String(!isHidden));
       if (!isHidden) document.getElementById('search-input')?.focus();
     });
-
     document.getElementById('search-input')?.addEventListener('input', (e) => {
       state.query = e.target.value;
       renderFeed();
     });
-
     document.getElementById('chips-bar')?.addEventListener('click', (e) => {
       const btn = e.target.closest('.chip');
       if (!btn || btn.classList.contains('hidden')) return;
@@ -436,19 +906,10 @@
       renderFeed();
     });
 
-    document.getElementById('btn-menu')?.addEventListener('click', () => {
-      openModal('drawer-backdrop');
-      document.getElementById('btn-menu')?.setAttribute('aria-expanded', 'true');
-    });
-    document.getElementById('btn-close-menu')?.addEventListener('click', () => {
-      closeModal('drawer-backdrop');
-      document.getElementById('btn-menu')?.setAttribute('aria-expanded', 'false');
-    });
+    document.getElementById('btn-menu')?.addEventListener('click', () => openModal('drawer-backdrop'));
+    document.getElementById('btn-close-menu')?.addEventListener('click', () => closeModal('drawer-backdrop'));
     document.getElementById('drawer-backdrop')?.addEventListener('click', (e) => {
-      if (e.target.id === 'drawer-backdrop') {
-        closeModal('drawer-backdrop');
-        document.getElementById('btn-menu')?.setAttribute('aria-expanded', 'false');
-      }
+      if (e.target.id === 'drawer-backdrop') closeModal('drawer-backdrop');
     });
 
     document.getElementById('btn-close-notice')?.addEventListener('click', () => closeModal('modal-notice'));
@@ -458,12 +919,13 @@
     });
 
     document.querySelectorAll('.nav-item').forEach((btn) => {
-      btn.addEventListener('click', () => switchView(btn.dataset.view));
+      btn.addEventListener('click', () => {
+        window.location.hash = `#${btn.dataset.view}`;
+      });
     });
-
     document.getElementById('btn-footer-transparency')?.addEventListener('click', () => {
-      switchView('presenca');
-      document.getElementById('transparency-section')?.focus();
+      window.location.hash = '#presenca';
+      setTimeout(() => document.getElementById('transparency-section')?.focus(), 50);
     });
   });
 })(typeof window !== 'undefined' ? window : globalThis);

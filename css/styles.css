@@ -29,12 +29,16 @@ html[data-theme="dark"] {
   --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 
+html {
+  font-size: 15px;
+}
+
 html[data-font-size="large"] {
-  --base-font: 17px;
+  font-size: 17.5px;
 }
 
 html[data-font-size="xlarge"] {
-  --base-font: 19px;
+  font-size: 20px;
 }
 
 * {
@@ -44,7 +48,7 @@ html[data-font-size="xlarge"] {
 body {
   margin: 0;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-size: var(--base-font);
+  font-size: 1rem;
   background: var(--bg-page);
   color: var(--text);
   line-height: 1.5;
@@ -113,7 +117,7 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 1.07rem;
 }
 
 .icon-btn:hover {
@@ -136,7 +140,7 @@ body {
 .ptr-indicator {
   padding: 8px 16px;
   text-align: center;
-  font-size: 13px;
+  font-size: 0.87rem;
   font-weight: 600;
   color: var(--accent-emerald);
   background: var(--accent-emerald-bg);
@@ -226,7 +230,7 @@ body {
 }
 
 .story-label {
-  font-size: 14px;
+  font-size: 0.95rem;
   font-weight: 700;
 }
 
@@ -247,13 +251,13 @@ body {
 
 .feed-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.2rem;
   font-weight: 700;
 }
 
 .feed-subtitle {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: 0.87rem;
   color: var(--text-muted);
 }
 
@@ -271,7 +275,7 @@ body {
   border: 1px solid var(--border);
   background: var(--bg-soft);
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -294,7 +298,7 @@ body {
   border: 1px solid var(--border);
   background: var(--bg-soft);
   color: var(--text);
-  font-size: 14px;
+  font-size: 0.95rem;
 }
 
 .dev-banner {
@@ -328,14 +332,14 @@ body {
 .info-card h1,
 .settings-card h3 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 1.07rem;
 }
 
 .empty-state p,
 .info-card p,
 .settings-card p {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: 0.95rem;
   color: var(--text-muted);
 }
 
@@ -366,12 +370,12 @@ body {
 
 .saber-title {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: 1.07rem;
 }
 
 .saber-body {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 1rem;
 }
 
 .saber-group-toggle {
@@ -382,7 +386,7 @@ body {
   border: 1px dashed var(--accent-emerald);
   background: var(--bg-card);
   color: var(--accent-emerald);
-  font-size: 13px;
+  font-size: 0.87rem;
   font-weight: 700;
   cursor: pointer;
   width: 100%;
@@ -407,7 +411,7 @@ body {
   border: none;
   background: transparent;
   color: var(--accent-emerald);
-  font-size: 13px;
+  font-size: 0.87rem;
   font-weight: 700;
   text-decoration: underline;
   cursor: pointer;
@@ -443,7 +447,7 @@ body {
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: not-allowed;
 }
@@ -462,7 +466,7 @@ body {
 
 .settings-title-row h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 1.07rem;
 }
 
 .setting-row {
@@ -485,7 +489,7 @@ body {
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text);
-  font-size: 13px;
+  font-size: 0.87rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -510,7 +514,7 @@ body {
 .rules-list {
   list-style: disc;
   padding-left: 18px;
-  font-size: 13.5px;
+  font-size: 0.9rem;
   color: var(--text-muted);
 }
 
@@ -526,7 +530,7 @@ body {
   background: var(--bg-card);
   color: var(--text);
   text-decoration: none;
-  font-size: 14px;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
@@ -541,7 +545,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 6px 0;
-  font-size: 14px;
+  font-size: 0.95rem;
 }
 
 .badge-soon {
@@ -622,7 +626,7 @@ body {
 
 .modal-header h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 1.13rem;
 }
 
 .drawer-list {
@@ -645,13 +649,13 @@ body {
   background: var(--bg-soft);
   color: var(--text);
   text-decoration: none;
-  font-size: 14.5px;
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .modal-body-text {
   margin: 0 0 14px;
-  font-size: 14px;
+  font-size: 0.95rem;
 }
 
 .btn-secondary {
@@ -662,7 +666,7 @@ body {
   border: 1px solid var(--border);
   background: var(--bg-soft);
   color: var(--text);
-  font-size: 14px;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -676,7 +680,7 @@ body {
   border: none;
   background: linear-gradient(135deg, #d97706, #b45309);
   color: #ffffff;
-  font-size: 14px;
+  font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -689,7 +693,7 @@ body {
   border: 1px solid #dc2626;
   background: transparent;
   color: #dc2626;
-  font-size: 14px;
+  font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -707,7 +711,7 @@ body {
 }
 
 .stack-form label {
-  font-size: 13px;
+  font-size: 0.87rem;
   font-weight: 600;
 }
 
@@ -722,7 +726,7 @@ body {
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text);
-  font-size: 14px;
+  font-size: 0.95rem;
   font-family: inherit;
 }
 
@@ -762,7 +766,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 0.87rem;
   min-height: 36px;
 }
 
@@ -782,7 +786,7 @@ body {
   border-radius: 10px;
   background: var(--accent-gold-bg);
   color: var(--accent-gold);
-  font-size: 13px;
+  font-size: 0.87rem;
   font-weight: 600;
 }
 
@@ -810,7 +814,7 @@ body {
 
 .bioperfil-title-row h1 {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.2rem;
 }
 
 .badge-admin {
@@ -825,7 +829,7 @@ body {
 
 .bioperfil-bio {
   margin: 0 0 10px;
-  font-size: 14.5px;
+  font-size: 1rem;
   color: var(--text);
 }
 
@@ -872,12 +876,12 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: 0.9rem;
 }
 
 .subhead {
   margin: 12px 0 4px;
-  font-size: 13.5px;
+  font-size: 0.9rem;
 }
 
 .admin-head {

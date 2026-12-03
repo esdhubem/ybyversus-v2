@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YBY VersuS — Praça Pública Digital</title>
+  <meta name="description" content="Praça Pública Digital YBY VersuS: Saberes e Pensamentos em ordem cronológica e Rede de Conexão.">
+  <link rel="icon" type="image/png" href="assets/logo-arara.png">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR (sem botão + por enquanto) -->
+    <header class="topbar">
+      <a href="#" class="brand" aria-label="YBY VersuS">
+        <img src="assets/logo-ybyversus.png" alt="YBY VersuS" class="brand-logo">
+      </a>
+
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn icon-btn-pill" id="btn-topics" title="Tópicos (#)" aria-label="Tópicos">#</button>
+        <button type="button" class="icon-btn" id="btn-theme" title="Alternar tema" aria-label="Alternar tema">
+          <span id="theme-icon" aria-hidden="true">🌙</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-search" title="Buscar" aria-label="Buscar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-menu" title="Menu" aria-label="Abrir menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+      <!-- ABA PRAÇA (INICIAL) -->
+      <section id="view-praca" class="view-section active">
+        <!-- REDE DE CONEXÃO (Vídeos Instantâneos 24h — apenas Seu saber + quem você segue) -->
+        <section class="stories-section" aria-label="Rede de Conexão">
+          <div class="stories-header">
+            <div class="stories-title">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>REDE DE CONEXÃO</span>
+            </div>
+            <button type="button" class="btn-quick-note" id="btn-quick-note">
+              <span aria-hidden="true">🔒</span> + Recado Rápido
+            </button>
+          </div>
+
+          <div class="stories-strip" id="stories-strip">
+            <!-- Apenas "Seu saber" + vídeos instantâneos 24h de pessoas que você segue (renderizado via JS) -->
+          </div>
+        </section>
+
+        <!-- FEED DE SABERES E PENSAMENTOS (Ordem cronológica, visível para todos) -->
+        <section class="feed-section" aria-label="Saberes e Pensamentos">
+          <div class="feed-header">
+            <div>
+              <h1 class="feed-title">Saberes e Pensamentos</h1>
+              <p class="feed-subtitle">Visível para todos • Ordem cronológica (sem algoritmo)</p>
+            </div>
+            <button type="button" class="btn-refresh" id="btn-refresh">
+              <span aria-hidden="true">↻</span> Atualizar
+            </button>
+          </div>
+
+          <!-- Caixa de busca rápida (oculta até clicar na lupa) -->
+          <div id="search-bar" class="search-bar hidden">
+            <input type="search" id="search-input" placeholder="Buscar em Saberes e Pensamentos..." aria-label="Buscar em Saberes e Pensamentos">
+          </div>
+
+          <div id="saberes-feed" class="saberes-feed">
+            <!-- Renderizado em ordem cronológica por js/app.js -->
+          </div>
+        </section>
+      </section>
+
+      <!-- ABA TEMPO -->
+      <section id="view-tempo" class="view-section hidden">
+        <div class="placeholder-card">
+          <h2>Tempo</h2>
+          <p>Espaço em construção na nova base limpa do YBY VersuS.</p>
+        </div>
+      </section>
+
+      <!-- ABA PRESENÇA -->
+      <section id="view-presenca" class="view-section hidden">
+        <div class="placeholder-card">
+          <h2>Sua Presença</h2>
+          <p id="presence-status-text">Você está navegando como <strong>Cidadão(ã)</strong>.</p>
+          <p class="muted">
+            Cidadãos têm acesso livre à leitura dos Saberes e conteúdos. Ao preencher o BioPerfil com foto e links das suas redes sociais, você se torna <strong>Colaborador(a)</strong> para publicar em Saberes, gravar vídeos instantâneos (24h) e comentar.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM NAVIGATION (Apenas Praça, Tempo, Presença) -->
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <button type="button" class="nav-item active" data-view="praca">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Praça</span>
+      </button>
+      <button type="button" class="nav-item" data-view="tempo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+        <span>Tempo</span>
+      </button>
+      <button type="button" class="nav-item" data-view="presenca">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Presença</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MENU SANDUÍCHE (Limpo / Vazio por enquanto) -->
+  <div id="drawer-backdrop" class="modal-backdrop hidden" aria-hidden="true">
+    <aside class="drawer" role="dialog" aria-modal="true" aria-label="Menu">
+      <div class="drawer-header">
+        <strong>YBY VersuS</strong>
+        <button type="button" class="icon-btn" id="btn-close-menu" aria-label="Fechar menu">✕</button>
+      </div>
+      <ul class="drawer-list" id="drawer-list">
+        <!-- Menu vazio nesta estrutura inicial -->
+      </ul>
+    </aside>
+  </div>
+
+  <!-- MODAL BIOPERFIL GATE (Cidadão -> Colaborador) -->
+  <div id="modal-bioperfil-gate" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="bioperfil-gate-title">
+      <div class="modal-header">
+        <h2 id="bioperfil-gate-title">Cidadão(ã) &amp; BioPerfil</h2>
+        <button type="button" class="icon-btn" id="btn-close-gate" aria-label="Fechar">✕</button>
+      </div>
+      <p class="modal-body-text">
+        Ao entrar no YBY VersuS, você é um(a) <strong>Cidadão(ã)</strong> e já pode ler e usufruir livremente de todos os conteúdos.
+      </p>
+      <p class="modal-body-text">
+        Para postar <strong>Vídeos Instantâneos (24h)</strong>, publicar em <strong>Saberes e Pensamentos</strong> e <strong>comentar</strong>, você precisa completar seu <strong>BioPerfil</strong> com foto e links das suas redes sociais para se tornar <strong>Colaborador(a)</strong>.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="btn-continue-citizen">
+          Continuar como Cidadão(ã) (apenas conteúdos)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

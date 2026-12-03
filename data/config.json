@@ -1,0 +1,14 @@
+{
+  "flags": {
+    "chipFediverso": false,
+    "chipSeguindo": false
+  },
+  "limites": {
+    "postsPorDiaColaborador": 5,
+    "postsPorDiaContaFediverso": 3,
+    "recadosPorDiaObservacao": 1,
+    "diasObservacao": 7,
+    "denunciasParaOcultar": 3
+  },
+  "maxImageSizeMB": 5
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "sobre",
+    "titulo": "Sobre o YBY",
+    "url": "https://ybyversus.org/blog/",
+    "versao": "1.0",
+    "data": "2026-12-01",
+    "menuTopo": true
+  },
+  {
+    "id": "carta",
+    "titulo": "Carta Aberta",
+    "url": "https://ybyversus.org/blog/",
+    "versao": "1.0",
+    "data": "2026-12-01",
+    "menuTopo": false
+  },
+  {
+    "id": "manifesto",
+    "titulo": "Manifesto",
+    "url": "https://ybyversus.org/blog/",
+    "versao": "1.0",
+    "data": "2026-12-01",
+    "menuTopo": true
+  },
+  {
+    "id": "blog",
+    "titulo": "Blog",
+    "url": "https://ybyversus.org/blog/",
+    "versao": "1.0",
+    "data": "2026-12-01",
+    "menuTopo": true
+  },
+  {
+    "id": "termos",
+    "titulo": "Termos de Uso e Conduta",
+    "url": "https://ybyversus.org/termos.html",
+    "versao": "1.0",
+    "data": "2026-12-01",
+    "menuTopo": false
+  },
+  {
+    "id": "privacidade",
+    "titulo": "Política de Privacidade (LGPD)",
+    "url": "https://ybyversus.org/privacidade.html",
+    "versao": "1.0",
+    "data": "2026-12-01",
+    "menuTopo": false
+  },
+  {
+    "id": "direitos",
+    "titulo": "Direitos Autorais e Licenças",
+    "url": "https://ybyversus.org/direitos-autorais.html",
+    "versao": "1.0",
+    "data": "2026-12-01",
+    "menuTopo": false
+  },
+  {
+    "id": "agpl",
+    "titulo": "Software Livre (AGPL-3.0 no GitHub)",
+    "url": "https://github.com/esdhubem/ybyversus-v2",
+    "versao": "AGPL-3.0",
+    "data": "2026-12-03",
+    "menuTopo": false
+  },
+  {
+    "id": "atom",
+    "titulo": "Feed Atom / RSS",
+    "url": "https://ybyversus.org/feed.xml",
+    "versao": "1.0",
+    "data": "2026-12-01",
+    "menuTopo": false
+  }
+]

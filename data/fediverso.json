@@ -1,0 +1,19 @@
+{
+  "idioma": "pt",
+  "instancias": [
+    "mastodon.social",
+    "organica.social"
+  ],
+  "hashtagsPermitidas": [
+    "BemViver",
+    "SaberesTradicionais",
+    "Agroecologia",
+    "Decolonialidade",
+    "TecnologiaLivre",
+    "SaudePopular",
+    "MusicaAncestral",
+    "MulheresEGenero"
+  ],
+  "instanciasBloqueadas": [],
+  "contasBloqueadas": []
+}

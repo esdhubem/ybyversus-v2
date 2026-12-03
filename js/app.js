@@ -201,6 +201,10 @@
 
     document.getElementById('btn-quick-note')?.addEventListener('click', handleInstantVideoAction);
     document.getElementById('btn-close-gate')?.addEventListener('click', () => closeModal('modal-bioperfil-gate'));
+    document.getElementById('btn-complete-bioperfil')?.addEventListener('click', () => {
+      closeModal('modal-bioperfil-gate');
+      switchView('presenca');
+    });
     document.getElementById('btn-continue-citizen')?.addEventListener('click', () => closeModal('modal-bioperfil-gate'));
     document.getElementById('modal-bioperfil-gate')?.addEventListener('click', (e) => {
       if (e.target.id === 'modal-bioperfil-gate') closeModal('modal-bioperfil-gate');

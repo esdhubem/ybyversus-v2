@@ -1,7 +1,8 @@
-const CACHE_NAME = 'ybyversus-v2-etapa4a-v1';
+const CACHE_NAME = 'ybyversus-v2-etapa4a-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
+  './guia-da-praca.html',
   './css/styles.css',
   './vendor/supabase.min.js',
   './vendor/qrcode.min.js',

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guia da Praça: Postar, Citar e Conviver — YBY VersuS</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .guide-shell {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    .guide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .guide-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .guide-card h2 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      font-size: 1.12rem;
+    }
+    .guide-card p, .guide-card li {
+      line-height: 1.55;
+    }
+    .guide-card ul {
+      padding-left: 20px;
+      margin: 8px 0 0;
+    }
+    .guide-card li {
+      margin-bottom: 6px;
+    }
+    .guide-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <main class="guide-shell">
+    <div class="guide-header">
+      <div>
+        <span class="guide-tag">Guia oficial da Praça • v1.0</span>
+        <h1 style="margin:0;font-size:1.35rem;">Como funciona: Postar, Citar e Conviver</h1>
+      </div>
+      <a href="./index.html#presenca" class="btn-secondary small-btn" style="text-decoration:none;">Voltar ao app</a>
+    </div>
+
+    <section class="guide-card">
+      <h2>1. A Praça é em ordem do tempo (sem algoritmo)</h2>
+      <p>Diferente de outras redes, aqui não existe robô escolhendo o que aparece primeiro para prender sua atenção. As postagens aparecem sempre da mais recente para a mais antiga.</p>
+      <ul>
+        <li><strong>Sem bolhas e sem anúncios:</strong> todo mundo vê a mesma Praça cronológica.</li>
+        <li><strong>Agrupamento automático:</strong> se uma mesma pessoa publicar 3 ou mais vezes seguidas, o app recolhe as extras em um botão discreto para não inundar a tela.</li>
+      </ul>
+    </section>
+
+    <section class="guide-card">
+      <h2>2. O que cada botão da postagem faz</h2>
+      <ul>
+        <li><strong>Coração (Apreciar):</strong> demonstra carinho por uma postagem. <strong>Não existe contador público de curtidas</strong> e o coração <strong>nunca muda a ordem do feed</strong>. Apenas a autora da postagem vê o total privado em <em>Presença → Minha atividade → Minhas postagens</em>.</li>
+        <li><strong>Olho riscado (Ocultar):</strong> tira aquela postagem da sua tela imediatamente.</li>
+        <li><strong>Balão (Comentar):</strong> abre os comentários em ordem cronológica, também sem contador público (limite de 30 comentários por dia).</li>
+        <li><strong>Marcador (Salvar):</strong> guarda a postagem na sua lista privada em <em>Presença → Minha atividade → Salvos</em>.</li>
+        <li><strong>Compartilhar:</strong> envia o link para fora do app (WhatsApp, copiar link, etc.).</li>
+        <li><strong>Seguir / Seguindo:</strong> permite filtrar pelo botão <em>Seguindo</em> na Praça, sem placar público de seguidores.</li>
+      </ul>
+    </section>
+
+    <section class="guide-card">
+      <h2>3. Regras para publicar Saberes e Pensamentos</h2>
+      <ul>
+        <li><strong>Primeiros 7 dias (período de observação):</strong> contas novas podem publicar até <strong>2 postagens por dia</strong>. Depois dos 7 dias, até <strong>5 por dia</strong>.</li>
+        <li><strong>Edição em até 15 minutos:</strong> errou algo? Você pode editar nos primeiros 15 minutos (fica um aviso discreto <em>(editado)</em>). Depois desse prazo, só é possível apagar.</li>
+        <li><strong>Fotos sem rastros:</strong> ao enviar uma imagem, o aplicativo remove automaticamente os metadados ocultos da câmera e do GPS (EXIF) antes do envio.</li>
+        <li><strong>Eixo e Licença:</strong> escolha um eixo temático e a licença da sua autoria (padrão <em>CC BY-NC-SA</em>).</li>
+        <li><strong>Aviso de Conteúdo (CW):</strong> para temas sensíveis, preencha o campo de aviso para que quem lê possa escolher abrir.</li>
+      </ul>
+    </section>
+
+    <section class="guide-card">
+      <h2>4. "Citar na Praça" (por que não existe Repost automático)</h2>
+      <p>Nas redes comerciais, o botão de "repostar" com um clique espalha conteúdo no automático e gera ruído e spam. No YBY VersuS usamos <strong>Citar na Praça</strong>:</p>
+      <ul>
+        <li><strong>Reflexão obrigatória:</strong> para citar alguém, você precisa escrever pelo menos <strong>4 palavras e 40 caracteres</strong> (sem contar links e emojis) respondendo <em>"O que isto te fez pensar?"</em> e escolher um eixo.</li>
+        <li><strong>O que pode ser citado:</strong> apenas postagens criadas na própria Praça que permitam citação. <strong>Não</strong> é possível citar itens do Fediverso, comentários, outra citação (sem correntes), a própria postagem nem Recados de 24h.</li>
+        <li><strong>Limite diário:</strong> <strong>1 citação por dia</strong> nos primeiros 7 dias da conta; <strong>3 por dia</strong> depois.</li>
+        <li><strong>Autonomia de quem escreveu:</strong> você pode desativar citações no seu BioPerfil ou em uma postagem específica. Se alguém citar você e você não gostar do contexto, pode clicar em <strong>"Retirar citação"</strong> — o seu conteúdo vira <em>"Postagem original indisponível"</em> e fica apenas a reflexão da outra pessoa.</li>
+        <li><strong>Aviso de Conteúdo herdado:</strong> se a postagem original tiver Aviso de Conteúdo (CW), ele é copiado automaticamente para a citação.</li>
+      </ul>
+    </section>
+
+    <section class="guide-card">
+      <h2>5. O que NÃO é permitido e como funciona a proteção</h2>
+      <ul>
+        <li><strong>Proibido:</strong> conteúdo ilegal, assédio, violência, nudez/intimidade sem consentimento, golpes, desinformação em saúde e violação de direitos autorais.</li>
+        <li><strong>Silenciar:</strong> você deixa de ver as postagens da pessoa sem que ela saiba.</li>
+        <li><strong>Bloquear (mão dupla):</strong> impede comentários, citações e leitura mútua entre as duas contas.</li>
+        <li><strong>Denunciar:</strong> envia para a Administração. Ao atingir <strong>3 denúncias pendentes</strong>, a postagem, comentário ou citação é ocultada automaticamente até a análise humana.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

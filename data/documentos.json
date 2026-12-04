@@ -1,5 +1,13 @@
 [
   {
+    "id": "guia-praca",
+    "titulo": "Guia da Praça: Postar, Citar e Conviver",
+    "url": "./guia-da-praca.html",
+    "versao": "1.0",
+    "data": "2026-12-04",
+    "menuTopo": true
+  },
+  {
     "id": "blog",
     "titulo": "Blog",
     "url": "https://ybyversus.org/blog/",

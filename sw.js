@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ybyversus-v2-etapa3-v9';
+const CACHE_NAME = 'ybyversus-v2-etapa4-v1';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const SHELL_ASSETS = [
   './vendor/purify.min.js',
   './js/supabase-client.js',
   './js/fediverso.js',
+  './js/saberes.js',
   './js/bioperfil.js',
   './js/app.js',
   './manifest.json',

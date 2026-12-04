@@ -89,6 +89,7 @@
     documents: [],
     sections: [],
     posts: [],
+    dbPosts: [],
     fediversoPosts: [],
     noticiasYby: [],
     noticiasFediverso: [],
@@ -99,6 +100,9 @@
     isDev: new URLSearchParams(window.location.search).get('dev') === '1',
     user: null,
     profile: null,
+    features: new Set(),
+    editingPostId: null,
+    activityTab: 'notifications',
     visitorPreview: false,
     reportTarget: null
   };
@@ -274,6 +278,12 @@
 
     authorWrap.appendChild(avatar);
     authorWrap.appendChild(authorName);
+    if (post.isDbPost && post.authorHandle) {
+      authorWrap.style.cursor = 'pointer';
+      authorWrap.addEventListener('click', () => {
+        window.location.hash = `#/u/${post.authorHandle.replace(/^@/, '')}`;
+      });
+    }
 
     const headRight = document.createElement('div');
     headRight.className = 'saber-head-right';
@@ -350,6 +360,21 @@
       contentWrap.appendChild(mediaWrap);
     }
 
+    if (post.linkUrl && root.YbySaberes) {
+      const facade = root.YbySaberes.buildVideoFacade(post.linkUrl);
+      if (facade) {
+        contentWrap.appendChild(facade);
+      } else {
+        const extLink = document.createElement('a');
+        extLink.className = 'saber-origin-link';
+        extLink.href = post.linkUrl;
+        extLink.target = '_blank';
+        extLink.rel = 'noopener noreferrer';
+        extLink.textContent = 'Abrir referência externa ↗';
+        contentWrap.appendChild(extLink);
+      }
+    }
+
     const excerptText = post.title || (post.body ? (post.body.length > 150 ? post.body.slice(0, 147) + '...' : post.body) : '');
     if (excerptText) {
       const linkTitle = document.createElement('button');
@@ -390,19 +415,34 @@
 
     const dateSpan = document.createElement('span');
     dateSpan.className = 'doc-meta';
-    dateSpan.textContent = post.createdAt ? new Date(post.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+    const baseDate = post.createdAt ? new Date(post.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+    dateSpan.textContent = post.editedAt ? `${baseDate} (editado)` : baseDate;
 
     const iconActions = document.createElement('div');
     iconActions.className = 'saber-icon-actions';
 
     const heartBtn = document.createElement('button');
     heartBtn.type = 'button';
-    heartBtn.className = 'card-icon-btn card-heart-btn';
+    heartBtn.className = post.isAppreciated ? 'card-icon-btn card-heart-btn is-liked' : 'card-icon-btn card-heart-btn';
     heartBtn.title = 'Apreciar';
     heartBtn.setAttribute('aria-label', 'Apreciar');
-    heartBtn.setAttribute('aria-pressed', 'false');
-    heartBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
-    heartBtn.addEventListener('click', () => {
+    heartBtn.setAttribute('aria-pressed', String(Boolean(post.isAppreciated)));
+    heartBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="${post.isAppreciated ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`;
+    heartBtn.addEventListener('click', async () => {
+      if (post.isDbPost) {
+        if (!state.user) return openModal('modal-auth');
+        if (!state.profile) return openProfileEditor();
+        const sb = root.YbySupabase.getClient();
+        const wasLiked = heartBtn.classList.contains('is-liked');
+        const { error } = wasLiked
+          ? await sb.from('appreciations').delete().eq('user_id', state.profile.id).eq('post_id', post.id)
+          : await sb.from('appreciations').insert({ user_id: state.profile.id, post_id: post.id });
+        if (error) {
+          showNotice('Apreciar', root.YbySaberes.translateDbError(error));
+          return;
+        }
+        post.isAppreciated = !wasLiked;
+      }
       const liked = heartBtn.classList.toggle('is-liked');
       heartBtn.setAttribute('aria-pressed', String(liked));
       const svg = heartBtn.querySelector('svg');
@@ -422,16 +462,37 @@
     commentBtn.className = 'card-icon-btn card-comment-btn';
     commentBtn.title = 'Comentar';
     commentBtn.setAttribute('aria-label', 'Comentar');
-    commentBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>0</span>';
+    commentBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
-    saveBtn.className = 'card-icon-btn';
+    saveBtn.className = post.isSaved ? 'card-icon-btn is-saved' : 'card-icon-btn';
     saveBtn.title = 'Salvar';
     saveBtn.setAttribute('aria-label', 'Salvar');
-    saveBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
-    saveBtn.addEventListener('click', () => {
-      showNotice('Salvos', 'Os itens salvos serão sincronizados com a sua conta na Etapa 4.');
+    saveBtn.setAttribute('aria-pressed', String(Boolean(post.isSaved)));
+    saveBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="${post.isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>`;
+    saveBtn.addEventListener('click', async () => {
+      if (!post.isDbPost) {
+        showNotice('Salvos', 'Postagens da Praça criadas no banco podem ser salvas na sua conta.');
+        return;
+      }
+      if (!state.user) return openModal('modal-auth');
+      if (!state.profile) return openProfileEditor();
+      const sb = root.YbySupabase.getClient();
+      const wasSaved = saveBtn.classList.contains('is-saved');
+      const { error } = wasSaved
+        ? await sb.from('saved_posts').delete().eq('user_id', state.profile.id).eq('post_id', post.id)
+        : await sb.from('saved_posts').insert({ user_id: state.profile.id, post_id: post.id });
+      if (error) {
+        showNotice('Salvos', root.YbySaberes.translateDbError(error));
+        return;
+      }
+      post.isSaved = !wasSaved;
+      const saved = saveBtn.classList.toggle('is-saved');
+      saveBtn.setAttribute('aria-pressed', String(saved));
+      const svg = saveBtn.querySelector('svg');
+      if (svg) svg.setAttribute('fill', saved ? 'currentColor' : 'none');
+      loadMyActivityUI();
     });
 
     const shareBtn = document.createElement('button');
@@ -455,30 +516,147 @@
     foot.appendChild(iconActions);
     card.appendChild(foot);
 
-    // 3. Barra de comentário estilo Facebook
+    // 3. Barra de comentário estilo Facebook + lista cronológica sem contador público
+    const commentsListEl = document.createElement('div');
+    commentsListEl.className = 'saber-comments-list hidden';
+
+    async function refreshCommentsList() {
+      if (!post.isDbPost || !root.YbySaberes) return;
+      const sb = root.YbySupabase.getClient();
+      const items = await root.YbySaberes.loadCommentsForPost(sb, post.id);
+      commentsListEl.innerHTML = '';
+      commentsListEl.classList.toggle('hidden', items.length === 0);
+      items.forEach((c) => {
+        const item = document.createElement('div');
+        item.className = 'saber-comment-item';
+        const author = c.profiles ? c.profiles.display_name : 'Colaborador(a)';
+        const strong = document.createElement('strong');
+        strong.textContent = author;
+        const text = document.createElement('p');
+        text.textContent = c.body;
+        item.appendChild(strong);
+        item.appendChild(text);
+        if (state.profile && c.author_id === state.profile.id) {
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'link-btn';
+          del.textContent = 'Apagar';
+          del.addEventListener('click', async () => {
+            await sb.from('comments').update({ deleted_at: new Date().toISOString() }).eq('id', c.id);
+            refreshCommentsList();
+          });
+          item.appendChild(del);
+        }
+        commentsListEl.appendChild(item);
+      });
+    }
+
     const commentForm = document.createElement('form');
     commentForm.className = 'saber-comment-bar';
     const commentInput = document.createElement('input');
     commentInput.type = 'text';
     commentInput.placeholder = 'Escreva um comentário...';
     commentInput.setAttribute('aria-label', 'Escreva um comentário');
-    commentBtn.addEventListener('click', () => commentInput.focus());
+    commentBtn.addEventListener('click', () => {
+      if (post.isDbPost) refreshCommentsList();
+      commentInput.focus();
+    });
     const sendBtn = document.createElement('button');
     sendBtn.type = 'submit';
     sendBtn.className = 'saber-comment-send';
     sendBtn.setAttribute('aria-label', 'Enviar comentário');
     sendBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
 
-    commentForm.addEventListener('submit', (e) => {
+    commentForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!state.user) openModal('modal-auth');
-      else if (!state.profile) openProfileEditor();
-      else showNotice('Comentários', 'O envio de comentários será ativado na Etapa 4.');
+      if (!state.user) return openModal('modal-auth');
+      if (!state.profile) return openProfileEditor();
+      if (!post.isDbPost) {
+        showNotice('Comentários', 'Comentários nesta lista são para postagens criadas na Praça.');
+        return;
+      }
+      if (!canCommentSaberes()) {
+        showNotice('Comentários em testes', 'O envio de comentários ainda está em liberação gradual para contas de teste.');
+        return;
+      }
+      const bodyText = commentInput.value.trim();
+      if (!bodyText) return;
+      const sb = root.YbySupabase.getClient();
+      const { error } = await sb.from('comments').insert({
+        post_id: post.id,
+        author_id: state.profile.id,
+        body: bodyText
+      });
+      if (error) {
+        showNotice('Comentários', root.YbySaberes.translateDbError(error));
+        return;
+      }
+      commentInput.value = '';
+      await refreshCommentsList();
+      loadMyActivityUI();
     });
 
     commentForm.appendChild(commentInput);
     commentForm.appendChild(sendBtn);
     card.appendChild(commentForm);
+    card.appendChild(commentsListEl);
+
+    if (post.isDbPost && state.profile) {
+      const extraActions = document.createElement('div');
+      extraActions.className = 'saber-card-extra-actions';
+      if (post.authorId === state.profile.id) {
+        const editLimitMs = ((state.config?.limites?.minutosEdicao) || 15) * 60000;
+        const canEdit = (Date.now() - Date.parse(post.createdAt)) <= editLimitMs;
+        if (canEdit) {
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'link-btn';
+          editBtn.textContent = 'Editar';
+          editBtn.addEventListener('click', () => openPublishModal(post));
+          extraActions.appendChild(editBtn);
+        }
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'link-btn danger-text';
+        delBtn.textContent = 'Apagar';
+        delBtn.addEventListener('click', async () => {
+          const sb = root.YbySupabase.getClient();
+          const { error } = await sb.from('posts').update({ deleted_at: new Date().toISOString() }).eq('id', post.id);
+          if (error) showNotice('Apagar postagem', root.YbySaberes.translateDbError(error));
+          else {
+            await loadDbPosts();
+            loadMyActivityUI();
+          }
+        });
+        extraActions.appendChild(delBtn);
+      } else if (post.authorId) {
+        const muteBtn = document.createElement('button');
+        muteBtn.type = 'button';
+        muteBtn.className = 'link-btn';
+        muteBtn.textContent = 'Silenciar';
+        muteBtn.addEventListener('click', async () => {
+          await toggleMute(post.authorId, false);
+          await loadDbPosts();
+        });
+        const blockBtn = document.createElement('button');
+        blockBtn.type = 'button';
+        blockBtn.className = 'link-btn';
+        blockBtn.textContent = 'Bloquear';
+        blockBtn.addEventListener('click', async () => {
+          await toggleBlock(post.authorId, false);
+          await loadDbPosts();
+        });
+        const reportBtn = document.createElement('button');
+        reportBtn.type = 'button';
+        reportBtn.className = 'link-btn';
+        reportBtn.textContent = 'Denunciar';
+        reportBtn.addEventListener('click', () => openReportModal('post', post.id));
+        extraActions.appendChild(muteBtn);
+        extraActions.appendChild(blockBtn);
+        extraActions.appendChild(reportBtn);
+      }
+      card.appendChild(extraActions);
+    }
 
     // 4. Data e hora discretas abaixo da barra de comentário
     const dateRow = document.createElement('div');
@@ -500,7 +678,7 @@
     const feed = document.getElementById('saberes-feed');
     if (!feed) return;
 
-    const combinedPosts = [...state.posts, ...state.fediversoPosts];
+    const combinedPosts = [...state.dbPosts, ...state.posts, ...state.fediversoPosts];
     const sourcePosts = state.isDev && combinedPosts.length === 0 ? DEV_SAMPLE_POSTS : combinedPosts;
     document.getElementById('dev-banner')?.classList.toggle('hidden', !(state.isDev && combinedPosts.length === 0));
 
@@ -708,12 +886,224 @@
     });
   }
 
+  function canPublishSaberes() {
+    return Boolean(state.profile && (state.config?.flags?.publicarSaberes || state.features.has('publicarSaberes')));
+  }
+
+  function canCommentSaberes() {
+    return Boolean(state.profile && (state.config?.flags?.comentar || state.features.has('comentar')));
+  }
+
+  function populateAxisSelect() {
+    const sel = document.getElementById('pub-axis');
+    if (!sel) return;
+    const eixos = Array.isArray(state.config?.eixos) && state.config.eixos.length
+      ? state.config.eixos
+      : ['Geral'];
+    sel.innerHTML = '';
+    eixos.forEach((ax) => {
+      const opt = document.createElement('option');
+      opt.value = ax;
+      opt.textContent = ax;
+      sel.appendChild(opt);
+    });
+  }
+
+  function openPublishModal(postToEdit) {
+    if (!state.user) return openModal('modal-auth');
+    if (!state.profile) return openProfileEditor();
+    populateAxisSelect();
+
+    const form = document.getElementById('form-publish-saber');
+    const titleEl = document.getElementById('publish-modal-title');
+    const fb = document.getElementById('publish-feedback');
+    if (fb) fb.classList.add('hidden');
+    form?.reset();
+
+    if (postToEdit) {
+      state.editingPostId = postToEdit.id;
+      if (titleEl) titleEl.textContent = 'Editar Saber';
+      document.getElementById('pub-body').value = postToEdit.body || '';
+      document.getElementById('pub-axis').value = postToEdit.axis || 'Geral';
+      document.getElementById('pub-link').value = postToEdit.linkUrl || '';
+      document.getElementById('pub-cw').value = postToEdit.spoilerText || '';
+      document.getElementById('pub-license').value = postToEdit.license || 'CC BY-NC-SA';
+    } else {
+      state.editingPostId = null;
+      if (titleEl) titleEl.textContent = 'Publicar Saber';
+    }
+    openModal('modal-publish-saber');
+  }
+
+  async function submitPublishForm(e) {
+    e.preventDefault();
+    const sb = root.YbySupabase.getClient();
+    const fb = document.getElementById('publish-feedback');
+    if (!sb || !state.profile) return;
+    if (fb) fb.classList.add('hidden');
+
+    const body = document.getElementById('pub-body').value.trim();
+    const axis = document.getElementById('pub-axis').value;
+    const linkUrl = document.getElementById('pub-link').value.trim() || null;
+    const cwText = document.getElementById('pub-cw').value.trim() || null;
+    const license = document.getElementById('pub-license').value;
+    const fileInput = document.getElementById('pub-image');
+
+    try {
+      let imagePath;
+      if (fileInput?.files && fileInput.files[0]) {
+        const cleanBlob = await root.YbySupabase.stripExifAndCompress(fileInput.files[0]);
+        const path = `${state.user.id}/post-${Date.now()}.jpg`;
+        const { error: upErr } = await sb.storage.from('post-images').upload(path, cleanBlob, {
+          contentType: 'image/jpeg',
+          upsert: false
+        });
+        if (upErr) throw upErr;
+        imagePath = path;
+      }
+
+      if (state.editingPostId) {
+        const patch = {
+          body,
+          axis,
+          link_url: linkUrl,
+          cw_text: cwText,
+          license,
+          edited_at: new Date().toISOString()
+        };
+        if (imagePath) patch.image_path = imagePath;
+        const { error } = await sb.from('posts').update(patch).eq('id', state.editingPostId);
+        if (error) throw error;
+      } else {
+        const { error } = await sb.from('posts').insert({
+          author_id: state.profile.id,
+          body,
+          image_path: imagePath || null,
+          link_url: linkUrl,
+          axis,
+          cw_text: cwText,
+          license
+        });
+        if (error) throw error;
+      }
+
+      closeModal('modal-publish-saber');
+      state.editingPostId = null;
+      await loadDbPosts();
+      await loadMyActivityUI();
+    } catch (err) {
+      if (fb) {
+        fb.textContent = root.YbySaberes ? root.YbySaberes.translateDbError(err) : (err.message || 'Erro ao publicar.');
+        fb.classList.remove('hidden');
+      }
+    }
+  }
+
+  async function loadDbPosts() {
+    const sb = root.YbySupabase.getClient();
+    const sbUrl = state.config?.supabase?.url;
+    if (!sb || !sbUrl || !root.YbySaberes) return;
+    try {
+      state.dbPosts = await root.YbySaberes.loadPracaPosts(sb, sbUrl, state.profile?.id || null);
+      renderFeed();
+    } catch (err) {
+      console.error('Erro ao carregar saberes do Supabase:', err);
+    }
+  }
+
+  async function loadMyActivityUI() {
+    const card = document.getElementById('my-activity-card');
+    const content = document.getElementById('activity-content');
+    const sb = root.YbySupabase.getClient();
+    const sbUrl = state.config?.supabase?.url;
+    if (!card || !content) return;
+
+    card.classList.toggle('hidden', !state.profile);
+    if (!state.profile || !sb || !sbUrl || !root.YbySaberes) return;
+
+    try {
+      const data = await root.YbySaberes.loadMyActivityData(sb, sbUrl, state.profile.id);
+      content.innerHTML = '';
+
+      if (state.activityTab === 'notifications') {
+        if (!data.notifications.length) {
+          content.innerHTML = '<p class="doc-meta">Nenhuma notificação por enquanto.</p>';
+          return;
+        }
+        data.notifications.forEach((n) => {
+          const row = document.createElement('div');
+          row.className = n.read_at ? 'activity-item' : 'activity-item is-unread';
+          const who = n.actor ? n.actor.display_name : 'Alguém';
+          const text = document.createElement('span');
+          text.textContent = `${who} comentou na sua postagem.`;
+          row.appendChild(text);
+          if (!n.read_at) {
+            const markBtn = document.createElement('button');
+            markBtn.type = 'button';
+            markBtn.className = 'link-btn';
+            markBtn.textContent = 'Marcar como lida';
+            markBtn.addEventListener('click', async () => {
+              await sb.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', n.id);
+              loadMyActivityUI();
+            });
+            row.appendChild(markBtn);
+          }
+          content.appendChild(row);
+        });
+      } else if (state.activityTab === 'saved') {
+        if (!data.saved.length) {
+          content.innerHTML = '<p class="doc-meta">Você ainda não salvou postagens.</p>';
+          return;
+        }
+        data.saved.forEach((s) => {
+          if (!s.post) return;
+          const row = document.createElement('div');
+          row.className = 'activity-item';
+          const txt = document.createElement('span');
+          txt.textContent = `${s.post.profiles?.display_name || 'Colaborador(a)'}: ${(s.post.body || '').slice(0, 90)}`;
+          row.appendChild(txt);
+          content.appendChild(row);
+        });
+      } else if (state.activityTab === 'posts') {
+        if (!data.myPosts.length) {
+          content.innerHTML = '<p class="doc-meta">Você ainda não publicou saberes.</p>';
+          return;
+        }
+        for (const p of data.myPosts) {
+          const row = document.createElement('div');
+          row.className = 'activity-item';
+          const txt = document.createElement('span');
+          const { data: privCount } = await sb.rpc('get_my_post_appreciation_count', { p_post_id: p.id });
+          txt.textContent = `${p.axis}: ${(p.body || '').slice(0, 75)} • Apreciações (privado): ${privCount ?? 0}`;
+          row.appendChild(txt);
+          content.appendChild(row);
+        }
+      } else if (state.activityTab === 'comments') {
+        if (!data.myComments.length) {
+          content.innerHTML = '<p class="doc-meta">Você ainda não comentou.</p>';
+          return;
+        }
+        data.myComments.forEach((c) => {
+          const row = document.createElement('div');
+          row.className = 'activity-item';
+          const txt = document.createElement('span');
+          txt.textContent = c.body;
+          row.appendChild(txt);
+          content.appendChild(row);
+        });
+      }
+    } catch (err) {
+      console.error('Erro ao carregar Minha atividade:', err);
+    }
+  }
+
   async function syncAuthState() {
     const sb = root.YbySupabase.getClient();
     if (!sb) return;
     const { data } = await sb.auth.getSession();
     state.user = data?.session?.user || null;
     state.profile = null;
+    state.features = new Set();
 
     if (state.user) {
       const { data: prof } = await sb
@@ -722,12 +1112,18 @@
         .eq('id', state.user.id)
         .maybeSingle();
       state.profile = prof || null;
+      if (root.YbySaberes) {
+        state.features = await root.YbySaberes.fetchUserFeatures(sb, state.user.id);
+      }
     }
 
+    document.getElementById('btn-open-publish')?.classList.toggle('hidden', !canPublishSaberes());
     updatePresenceUI();
     try {
       await loadMutesAndBlocksUI();
       await loadAdminPanelUI();
+      await loadDbPosts();
+      await loadMyActivityUI();
     } catch (err) {
       console.error('Erro ao carregar painéis secundários:', err);
     }
@@ -856,6 +1252,27 @@
 
       li.appendChild(info);
       li.appendChild(select);
+      if (r.target_type === 'post' || r.target_type === 'comment') {
+        const modWrap = document.createElement('div');
+        modWrap.className = 'admin-mod-btns';
+        [
+          ['ocultar', 'Ocultar'],
+          ['restaurar', 'Restaurar'],
+          ['rejeitar', 'Rejeitar']
+        ].forEach(([action, label]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn-secondary small-btn';
+          b.textContent = label;
+          b.addEventListener('click', async () => {
+            await sb.rpc('admin_moderate_target', { p_report_id: r.id, p_action: action });
+            await loadAdminPanelUI();
+            await loadDbPosts();
+          });
+          modWrap.appendChild(b);
+        });
+        li.appendChild(modWrap);
+      }
       list.appendChild(li);
     });
   }
@@ -1123,6 +1540,9 @@
     renderDocuments();
     renderFeed();
     renderNoticiasFeed();
+    if (root.YbySupabase && root.YbySupabase.getClient()) {
+      loadDbPosts();
+    }
 
     if (root.YbyFediverso && fedCfg) {
       const maxPerDay = (state.config.limites && state.config.limites.postsPorDiaContaFediverso) || 3;
@@ -1325,6 +1745,23 @@
         if (btn) btn.disabled = false;
         if (label) label.textContent = 'Atualizar';
       }
+    });
+
+    document.getElementById('btn-open-publish')?.addEventListener('click', () => openPublishModal(null));
+    document.getElementById('btn-close-publish')?.addEventListener('click', () => closeModal('modal-publish-saber'));
+    document.getElementById('modal-publish-saber')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-publish-saber') closeModal('modal-publish-saber');
+    });
+    document.getElementById('form-publish-saber')?.addEventListener('submit', submitPublishForm);
+
+    document.getElementById('activity-tabs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip');
+      if (!btn) return;
+      state.activityTab = btn.dataset.activityTab || 'notifications';
+      document.querySelectorAll('#activity-tabs .chip').forEach((c) => {
+        c.classList.toggle('active', c === btn);
+      });
+      loadMyActivityUI();
     });
 
     document.getElementById('btn-menu')?.addEventListener('click', () => openModal('drawer-backdrop'));

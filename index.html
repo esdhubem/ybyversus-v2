@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self'; script-src 'self'; connect-src 'self' https://hwtinbfhsywuahcvnrmk.supabase.co wss://hwtinbfhsywuahcvnrmk.supabase.co https://mastodon.social https://organica.social; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; frame-src https://www.youtube-nocookie.com; style-src 'self'; script-src 'self'; connect-src 'self' https://hwtinbfhsywuahcvnrmk.supabase.co wss://hwtinbfhsywuahcvnrmk.supabase.co https://mastodon.social https://organica.social; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>YBY versus — Praça Pública Digital</title>
   <meta name="description" content="Praça Pública Digital YBY versus: Saberes e Pensamentos em ordem do tempo, sem algoritmo e sem impulsionamento.">
   <link rel="canonical" href="https://ybyversus.org/">
@@ -77,10 +77,13 @@
               <h1 class="feed-title">Saberes e Pensamentos</h1>
               <p class="feed-subtitle">Em ordem do tempo • sem algoritmo</p>
             </div>
-            <button type="button" class="btn-refresh" id="btn-refresh-praca" aria-label="Atualizar Saberes">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-              <span>Atualizar</span>
-            </button>
+            <div class="feed-header-actions">
+              <button type="button" class="btn-publish-pill hidden" id="btn-open-publish">Publicar</button>
+              <button type="button" class="btn-refresh" id="btn-refresh-praca" aria-label="Atualizar Saberes">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                <span>Atualizar</span>
+              </button>
+            </div>
           </div>
 
           <div class="chips-bar" id="chips-bar" role="tablist" aria-label="Filtros da Praça">
@@ -247,7 +250,27 @@
               </div>
             </details>
 
-            <!-- 4. Em breve -->
+            <!-- 4. Minha atividade (para quem tem conta) -->
+            <details class="settings-card settings-accordion hidden" id="my-activity-card">
+              <summary class="accordion-summary">
+                <span class="accordion-title">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  <span>Minha atividade</span>
+                </span>
+                <span class="accordion-chevron" aria-hidden="true">▾</span>
+              </summary>
+              <div class="accordion-body">
+                <div class="chips-bar" id="activity-tabs">
+                  <button type="button" class="chip active" data-act-tab="notifications">Notificações</button>
+                  <button type="button" class="chip" data-act-tab="saved">Salvos</button>
+                  <button type="button" class="chip" data-act-tab="posts">Minhas postagens</button>
+                  <button type="button" class="chip" data-act-tab="comments">Meus comentários</button>
+                </div>
+                <div id="activity-content" class="control-list"></div>
+              </div>
+            </details>
+
+            <!-- 4b. Em breve -->
             <details class="settings-card settings-accordion">
               <summary class="accordion-summary">
                 <span class="accordion-title">
@@ -258,8 +281,8 @@
               </summary>
               <div class="accordion-body">
                 <ul class="soon-list">
-                  <li><span>Notificações</span><span class="progress-dots">••• chegando</span></li>
-                  <li><span>Minha atividade</span><span class="progress-dots">••• chegando</span></li>
+                  <li><span>Citar na Praça (Etapa 4A)</span><span class="progress-dots">••• chegando</span></li>
+                  <li><span>Recados em Vídeo 24h (Etapa 4B)</span><span class="progress-dots">••• chegando</span></li>
                 </ul>
               </div>
             </details>
@@ -611,6 +634,46 @@
     </div>
   </div>
 
+  <!-- MODAL PUBLICAR / EDITAR SABER -->
+  <div id="modal-publish-saber" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card modal-scroll" role="dialog" aria-modal="true" aria-labelledby="publish-title">
+      <div class="modal-header">
+        <h2 id="publish-title">Publicar em Saberes</h2>
+        <button type="button" class="icon-btn" id="btn-close-publish" aria-label="Fechar publicação">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="form-publish-saber" class="stack-form">
+        <label for="pub-body">Seu saber ou pensamento *</label>
+        <textarea id="pub-body" required maxlength="2000" rows="4" placeholder="Compartilhe uma reflexão, prática ou conhecimento..."></textarea>
+
+        <label for="pub-axis">Eixo temático *</label>
+        <select id="pub-axis" required></select>
+
+        <label for="pub-image">Imagem (opcional — JPG/PNG/WEBP até 5MB, removemos EXIF/GPS no envio)</label>
+        <input type="file" id="pub-image" accept="image/jpeg,image/png,image/webp">
+
+        <label for="pub-link">Link de vídeo ou fonte (opcional — https://...)</label>
+        <input type="url" id="pub-link" placeholder="https://...">
+
+        <label for="pub-cw">Aviso de conteúdo (opcional)</label>
+        <input type="text" id="pub-cw" maxlength="100" placeholder="Ex.: Debate sensível, saúde...">
+
+        <label for="pub-license">Licença da sua autoria</label>
+        <select id="pub-license">
+          <option value="CC BY-NC-SA">CC BY-NC-SA (padrão)</option>
+          <option value="CC BY">CC BY</option>
+          <option value="CC0">CC0 (Domínio público)</option>
+          <option value="Todos os direitos reservados">Todos os direitos reservados</option>
+        </select>
+
+        <p class="doc-meta">Ao publicar, você confirma autoria ética e respeito às Regras de Convivência.</p>
+        <p id="publish-feedback" class="form-feedback hidden"></p>
+        <button type="submit" class="btn-primary" id="btn-submit-publish">Publicar na Praça</button>
+      </form>
+    </div>
+  </div>
+
   <!-- AVISO -->
   <div id="modal-notice" class="modal-backdrop hidden" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="notice-title">
@@ -630,6 +693,7 @@
   <script src="vendor/purify.min.js"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/fediverso.js"></script>
+  <script src="js/saberes.js"></script>
   <script src="js/bioperfil.js"></script>
   <script src="js/app.js"></script>
 </body>

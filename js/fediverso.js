@@ -157,7 +157,7 @@
 
   async function loadPraçaFediversoPosts(fedCfg, maxPerDay, forceRefresh) {
     if (!fedCfg) return [];
-    const cacheKey = 'praca_hashtags';
+    const cacheKey = 'praca_hashtags_v2';
     if (!forceRefresh) {
       const cached = await readCache(cacheKey, false);
       if (cached) return cached;
@@ -205,7 +205,7 @@
 
   async function loadNewsFediversoPosts(fedCfg, maxPerDay, forceRefresh) {
     if (!fedCfg || !Array.isArray(fedCfg.perfisNoticias)) return [];
-    const cacheKey = 'noticias_perfis';
+    const cacheKey = 'noticias_perfis_v2';
     if (!forceRefresh) {
       const cached = await readCache(cacheKey, false);
       if (cached) return cached;

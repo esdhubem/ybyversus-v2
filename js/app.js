@@ -245,6 +245,7 @@
     avatar.src = post.authorAvatar || 'assets/logo-arara.png';
     avatar.alt = post.authorName || 'Autor';
     avatar.loading = 'lazy';
+    avatar.addEventListener('error', () => { avatar.src = 'assets/logo-arara.png'; });
 
     const authorName = document.createElement('strong');
     authorName.className = 'saber-author-name';
@@ -253,12 +254,21 @@
     authorWrap.appendChild(avatar);
     authorWrap.appendChild(authorName);
 
-    const origin = document.createElement('span');
-    origin.className = 'saber-origin';
-    origin.textContent = post.originLabel || 'Da Praça';
+    let originEl;
+    if (post.origin === 'fediverso') {
+      originEl = document.createElement('span');
+      originEl.className = 'saber-network-icon';
+      originEl.title = post.originLabel || 'Fediverso';
+      originEl.setAttribute('aria-label', post.originLabel || 'Fediverso');
+      originEl.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#6364FF" aria-hidden="true"><path d="M21.327 8.566c0-4.339-2.843-5.61-2.843-5.61C16.924 2.215 13.9 2 12.012 2h-.024c-1.888 0-4.912.215-6.472.956 0 0-2.843 1.271-2.843 5.61 0 .993-.019 2.18.049 3.466.232 4.383 1.543 8.656 6.012 9.055 2.146.19 4.108-.094 5.61-.486.077.568.106 1.096.082 1.574-.082 1.637-1.127 1.83-2.316 1.875-1.503.056-2.905-.36-2.905-.36l-.082 1.875s1.439.467 3.328.467c1.393 0 3.824-.316 4.283-3.084.234-1.42.274-3.66.274-5.228 0-1.286-.019-2.473-.049-3.466-.188-3.535-.747-7.25-6.287-7.25z"/></svg>';
+    } else {
+      originEl = document.createElement('span');
+      originEl.className = 'saber-origin';
+      originEl.textContent = post.originLabel || 'Da Praça';
+    }
 
     head.appendChild(authorWrap);
-    head.appendChild(origin);
+    head.appendChild(originEl);
     card.appendChild(head);
 
     // Conteúdo (recolhido se houver Aviso de Conteúdo CW)

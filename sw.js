@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ybyversus-v2-etapa2-v8';
+const CACHE_NAME = 'ybyversus-v2-etapa2-v9';
 const SHELL_ASSETS = [
   './',
   './index.html',

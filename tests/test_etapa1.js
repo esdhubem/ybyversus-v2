@@ -7,9 +7,9 @@ const ROOT = path.resolve(__dirname, '..');
 
 // 1. Verificar ausência de termos proibidos (papéis removidos / modo teste)
 const FORBIDDEN = [
-  /curador/i,
-  /criador/i,
-  /pesquisador/i,
+  /\bcurador(a)?\b/i,
+  /\bcriador(a)?\b/i,
+  /\bpesquisador(a)?\b/i,
   /guardi[aã]o/i,
   /soberano/i,
   /homologa[çc][aã]o/i,

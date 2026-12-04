@@ -1015,3 +1015,42 @@ html[data-theme="dark"] .btn-primary {
   border-left-color: #dc2626;
   background: rgba(220, 38, 38, 0.1);
 }
+
+/* Logotipo tipográfico dourado no cabeçalho */
+.brand-wordmark {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  line-height: 0.95;
+  padding: 2px 4px;
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+}
+
+.brand-yby,
+.brand-versus {
+  background: linear-gradient(135deg, #9a6b16 0%, #d4a437 50%, #8a5a10 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: 0.06em;
+}
+
+.brand-yby {
+  font-size: 1.18rem;
+  font-weight: 800;
+}
+
+.brand-versus {
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+}
+
+html[data-theme="dark"] .brand-yby,
+html[data-theme="dark"] .brand-versus {
+  background: linear-gradient(135deg, #fff1c2 0%, #E5C384 50%, #b8862d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

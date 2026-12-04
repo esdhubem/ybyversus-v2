@@ -75,9 +75,9 @@
       seenIds.add(s.id);
 
       const cleanHtml = sanitizeFediverseHtml(s.content || '', purifier);
-      const media = Array.isArray(s.media_attachments)
-        ? s.media_attachments.find((m) => m && m.type === 'image' && (m.preview_url || m.url))
-        : null;
+      const attachments = Array.isArray(s.media_attachments) ? s.media_attachments : [];
+      const media = attachments.find((m) => m && m.type === 'image' && (m.preview_url || m.url)) || null;
+      const videoMedia = attachments.find((m) => m && (m.type === 'video' || m.type === 'gifv') && m.url) || null;
 
       out.push({
         id: `fedi-${instance}-${s.id}`,
@@ -93,6 +93,8 @@
         body: cleanHtml.replace(/<[^>]+>/g, ' ').replace(/https?:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim(),
         imageUrl: media ? (media.preview_url || media.url) : '',
         imageAlt: media && media.description ? media.description : 'Mídia do Fediverso',
+        videoUrl: videoMedia ? videoMedia.url : '',
+        videoPoster: videoMedia ? (videoMedia.preview_url || '') : '',
         createdAt: s.created_at || new Date().toISOString()
       });
     }
@@ -157,7 +159,7 @@
 
   async function loadPraçaFediversoPosts(fedCfg, maxPerDay, forceRefresh) {
     if (!fedCfg) return [];
-    const cacheKey = 'praca_hashtags_v2';
+    const cacheKey = 'praca_hashtags_v3';
     if (!forceRefresh) {
       const cached = await readCache(cacheKey, false);
       if (cached) return cached;
@@ -205,7 +207,7 @@
 
   async function loadNewsFediversoPosts(fedCfg, maxPerDay, forceRefresh) {
     if (!fedCfg || !Array.isArray(fedCfg.perfisNoticias)) return [];
-    const cacheKey = 'noticias_perfis_v2';
+    const cacheKey = 'noticias_perfis_v3';
     if (!forceRefresh) {
       const cached = await readCache(cacheKey, false);
       if (cached) return cached;

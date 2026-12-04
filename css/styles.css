@@ -1269,3 +1269,38 @@ html[data-theme="dark"] .saber-headline-btn {
   cursor: pointer;
   flex-shrink: 0;
 }
+
+/* Leitor enquadrado (460px) com imagem inteira e vídeo nativo */
+.reader-modal-card {
+  max-width: 460px;
+}
+
+.reader-media-el,
+.saber-media-video {
+  width: 100%;
+  max-height: 360px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: #000000;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.saber-media-video {
+  margin-bottom: 0;
+}
+
+.reader-title {
+  margin: 0 0 8px;
+  font-size: 1.08rem;
+}
+
+.reader-footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

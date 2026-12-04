@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https:; style-src 'self'; script-src 'self'; connect-src 'self' https://hwtinbfhsywuahcvnrmk.supabase.co wss://hwtinbfhsywuahcvnrmk.supabase.co https://mastodon.social https://organica.social; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self'; script-src 'self'; connect-src 'self' https://hwtinbfhsywuahcvnrmk.supabase.co wss://hwtinbfhsywuahcvnrmk.supabase.co https://mastodon.social https://organica.social; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>YBY versus — Praça Pública Digital</title>
   <meta name="description" content="Praça Pública Digital YBY versus: Saberes e Pensamentos em ordem do tempo, sem algoritmo e sem impulsionamento.">
   <link rel="canonical" href="https://ybyversus.org/">
@@ -578,6 +578,31 @@
       <div class="stack-actions">
         <button type="button" class="btn-danger-outline" id="btn-confirm-delete-account" disabled>Apagar definitivamente (Etapa 4)</button>
         <button type="button" class="btn-secondary" id="btn-cancel-delete">Voltar para a Praça</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEITOR ENQUADRADO (Postagem completa, imagem/vídeo e link discreto) -->
+  <div id="modal-reader" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card reader-modal-card modal-scroll" role="dialog" aria-modal="true" aria-labelledby="reader-title">
+      <div class="modal-header">
+        <div class="saber-author-wrap">
+          <img id="reader-avatar" src="assets/logo-arara.png" alt="" class="saber-author-avatar">
+          <div>
+            <strong id="reader-author">Autor</strong>
+            <div id="reader-meta" class="doc-meta"></div>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="btn-close-reader" aria-label="Fechar leitor">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="reader-media"></div>
+      <h2 id="reader-title" class="reader-title hidden"></h2>
+      <div id="reader-body" class="saber-body saber-html"></div>
+      <div class="reader-footer">
+        <a id="reader-origin-link" class="saber-origin-link hidden" href="#" target="_blank" rel="noopener noreferrer">Ver na origem ↗</a>
+        <button type="button" class="btn-secondary small-btn" id="btn-ok-reader">Fechar</button>
       </div>
     </div>
   </div>

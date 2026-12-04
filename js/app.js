@@ -274,7 +274,19 @@
     // Conteúdo (recolhido se houver Aviso de Conteúdo CW)
     const contentWrap = document.createElement('div');
 
-    if (post.imageUrl) {
+    if (post.videoUrl) {
+      const mediaWrap = document.createElement('div');
+      mediaWrap.className = 'saber-media-wrap';
+      const vid = document.createElement('video');
+      vid.className = 'saber-media-video';
+      vid.controls = true;
+      vid.playsInline = true;
+      vid.preload = 'metadata';
+      if (post.videoPoster) vid.poster = post.videoPoster;
+      vid.src = post.videoUrl;
+      mediaWrap.appendChild(vid);
+      contentWrap.appendChild(mediaWrap);
+    } else if (post.imageUrl) {
       const mediaWrap = document.createElement('div');
       mediaWrap.className = 'saber-media-wrap';
       const img = document.createElement('img');
@@ -305,7 +317,7 @@
       linkTitle.className = 'saber-headline-btn';
       linkTitle.textContent = excerptText;
       linkTitle.addEventListener('click', () => {
-        showNotice(post.authorName || 'Saber compartilhado', post.body || excerptText);
+        openReaderModal(post);
       });
       contentWrap.appendChild(linkTitle);
     }
@@ -539,6 +551,80 @@
     if (!el) return;
     el.classList.add('hidden');
     el.setAttribute('aria-hidden', 'true');
+  }
+
+  function openReaderModal(post) {
+    const avatar = document.getElementById('reader-avatar');
+    const author = document.getElementById('reader-author');
+    const meta = document.getElementById('reader-meta');
+    const media = document.getElementById('reader-media');
+    const title = document.getElementById('reader-title');
+    const body = document.getElementById('reader-body');
+    const originLink = document.getElementById('reader-origin-link');
+
+    if (avatar) {
+      avatar.src = post.authorAvatar || 'assets/logo-arara.png';
+      avatar.onerror = () => { avatar.src = 'assets/logo-arara.png'; };
+    }
+    if (author) author.textContent = post.authorName || post.authorHandle || 'Colaborador(a)';
+    if (meta) {
+      const dateStr = post.createdAt ? new Date(post.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+      meta.textContent = `${post.originLabel || 'Da Praça'}${dateStr ? ' • ' + dateStr : ''}`;
+    }
+
+    if (media) {
+      media.innerHTML = '';
+      if (post.videoUrl) {
+        const vid = document.createElement('video');
+        vid.className = 'reader-media-el';
+        vid.controls = true;
+        vid.playsInline = true;
+        vid.preload = 'metadata';
+        if (post.videoPoster) vid.poster = post.videoPoster;
+        vid.src = post.videoUrl;
+        media.appendChild(vid);
+      } else if (post.imageUrl) {
+        const img = document.createElement('img');
+        img.className = 'reader-media-el';
+        img.src = post.imageUrl;
+        img.alt = post.imageAlt || 'Mídia da postagem';
+        media.appendChild(img);
+      }
+    }
+
+    if (title) {
+      if (post.title) {
+        title.textContent = post.title;
+        title.classList.remove('hidden');
+      } else {
+        title.classList.add('hidden');
+      }
+    }
+
+    if (body) {
+      if (post.htmlBody) {
+        body.innerHTML = root.YbyFediverso
+          ? root.YbyFediverso.sanitizeFediverseHtml(post.htmlBody)
+          : (post.body || '');
+        body.querySelectorAll('a').forEach((a) => {
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        });
+      } else {
+        body.textContent = post.body || '';
+      }
+    }
+
+    if (originLink) {
+      if (post.originUrl) {
+        originLink.href = post.originUrl;
+        originLink.classList.remove('hidden');
+      } else {
+        originLink.classList.add('hidden');
+      }
+    }
+
+    openModal('modal-reader');
   }
 
   function showNotice(title, message) {
@@ -1168,6 +1254,12 @@
     document.getElementById('btn-close-menu')?.addEventListener('click', () => closeModal('drawer-backdrop'));
     document.getElementById('drawer-backdrop')?.addEventListener('click', (e) => {
       if (e.target.id === 'drawer-backdrop') closeModal('drawer-backdrop');
+    });
+
+    document.getElementById('btn-close-reader')?.addEventListener('click', () => closeModal('modal-reader'));
+    document.getElementById('btn-ok-reader')?.addEventListener('click', () => closeModal('modal-reader'));
+    document.getElementById('modal-reader')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-reader') closeModal('modal-reader');
     });
 
     document.getElementById('btn-close-notice')?.addEventListener('click', () => closeModal('modal-notice'));

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ybyversus-v2-etapa2-v12';
+const CACHE_NAME = 'ybyversus-v2-etapa2-v13';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const SHELL_ASSETS = [
   './assets/logo-ybyversus.png',
   './data/config.json',
   './data/documentos.json',
+  './data/secoes.json',
   './data/posts.json'
 ];
 

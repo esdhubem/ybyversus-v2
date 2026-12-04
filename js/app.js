@@ -65,6 +65,7 @@
   const state = {
     config: { flags: { chipFediverso: false, chipSeguindo: false } },
     documents: [],
+    sections: [],
     posts: [],
     filter: 'tudo',
     query: '',
@@ -161,19 +162,36 @@
 
     if (drawerList) {
       drawerList.innerHTML = '';
-      state.documents
-        .filter((doc) => doc && doc.menuTopo)
-        .forEach((doc) => {
-          const li = document.createElement('li');
+      state.sections.forEach((sec) => {
+        if (!sec || !sec.titulo) return;
+        const li = document.createElement('li');
+        if (sec.url) {
           const a = document.createElement('a');
           a.className = 'drawer-link';
-          a.href = doc.url;
+          a.href = sec.url;
           a.target = '_blank';
           a.rel = 'noopener noreferrer';
-          a.textContent = doc.titulo;
+          a.textContent = sec.titulo;
           li.appendChild(a);
-          drawerList.appendChild(li);
-        });
+        } else {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'drawer-link drawer-btn';
+          const titleSpan = document.createElement('span');
+          titleSpan.textContent = sec.titulo;
+          const soonSpan = document.createElement('span');
+          soonSpan.className = 'doc-meta';
+          soonSpan.textContent = 'Em breve';
+          btn.appendChild(titleSpan);
+          btn.appendChild(soonSpan);
+          btn.addEventListener('click', () => {
+            closeModal('drawer-backdrop');
+            showNotice(sec.titulo, `A seção "${sec.titulo}" será ativada nas próximas etapas.`);
+          });
+          li.appendChild(btn);
+        }
+        drawerList.appendChild(li);
+      });
     }
 
     if (docList) {
@@ -733,13 +751,15 @@
   }
 
   async function refreshData() {
-    const [config, docs, posts] = await Promise.all([
+    const [config, docs, sections, posts] = await Promise.all([
       fetchJson('data/config.json', state.config),
       fetchJson('data/documentos.json', []),
+      fetchJson('data/secoes.json', []),
       fetchJson('data/posts.json', [])
     ]);
     state.config = config || state.config;
     state.documents = Array.isArray(docs) ? docs : [];
+    state.sections = Array.isArray(sections) ? sections : [];
     state.posts = Array.isArray(posts) ? posts : [];
     renderChips();
     renderDocuments();

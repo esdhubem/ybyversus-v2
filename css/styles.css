@@ -1054,3 +1054,9 @@ html[data-theme="dark"] .brand-versus {
   background-clip: text;
   color: transparent;
 }
+
+.drawer-btn {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+}

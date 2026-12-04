@@ -5,14 +5,30 @@
   },
   "flags": {
     "chipFediverso": true,
-    "chipSeguindo": true
+    "chipSeguindo": true,
+    "publicarSaberes": false,
+    "comentar": false
   },
   "limites": {
     "postsPorDiaColaborador": 5,
+    "postsPorDiaObservacao": 2,
     "postsPorDiaContaFediverso": 3,
+    "comentariosPorDia": 30,
+    "maxBodyLength": 2000,
+    "minutosEdicao": 15,
     "recadosPorDiaObservacao": 1,
     "diasObservacao": 7,
     "denunciasParaOcultar": 3
   },
+  "eixos": [
+    "Bem Viver",
+    "Saberes Tradicionais",
+    "Agroecologia",
+    "Decolonialidade",
+    "Tecnologia Livre",
+    "Saúde Popular",
+    "Música Ancestral",
+    "Mulheres e Gênero"
+  ],
   "maxImageSizeMB": 5
 }

@@ -1367,3 +1367,13 @@ html[data-theme="dark"] .saber-headline-btn {
 .card-heart-btn.is-liked {
   color: #e11d48;
 }
+
+.saber-card-actions-only .saber-icon-actions {
+  width: 100%;
+  justify-content: space-around;
+}
+
+.saber-date-bottom {
+  margin-top: 8px;
+  padding-left: 4px;
+}

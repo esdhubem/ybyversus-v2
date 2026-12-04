@@ -384,9 +384,9 @@
 
     card.appendChild(contentWrap);
 
-    // 2. Rodapé: data à esquerda + ícones discretos à direita (sem contador de curtidas)
+    // 2. Rodapé de ícones com largura total (sem data apertando no celular)
     const foot = document.createElement('div');
-    foot.className = 'saber-card-footer-row';
+    foot.className = 'saber-card-footer-row saber-card-actions-only';
 
     const dateSpan = document.createElement('span');
     dateSpan.className = 'doc-meta';
@@ -452,7 +452,6 @@
     iconActions.appendChild(saveBtn);
     iconActions.appendChild(shareBtn);
 
-    foot.appendChild(dateSpan);
     foot.appendChild(iconActions);
     card.appendChild(foot);
 
@@ -480,6 +479,12 @@
     commentForm.appendChild(commentInput);
     commentForm.appendChild(sendBtn);
     card.appendChild(commentForm);
+
+    // 4. Data e hora discretas abaixo da barra de comentário
+    const dateRow = document.createElement('div');
+    dateRow.className = 'saber-date-bottom';
+    dateRow.appendChild(dateSpan);
+    card.appendChild(dateRow);
 
     return card;
   }

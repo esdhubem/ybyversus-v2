@@ -986,3 +986,7 @@ html[data-theme="dark"] .btn-primary {
   background: linear-gradient(135deg, #E5C384, #c99a49);
   color: #111827;
 }
+
+.rules-subhead {
+  margin-top: 12px !important;
+}

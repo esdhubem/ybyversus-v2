@@ -990,3 +990,28 @@ html[data-theme="dark"] .btn-primary {
 .rules-subhead {
   margin-top: 12px !important;
 }
+
+.rules-highlight {
+  margin: 14px 0 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  border-left: 4px solid var(--accent-gold);
+  background: var(--accent-gold-bg);
+  color: var(--text);
+}
+
+.rules-highlight:first-child {
+  margin-top: 2px;
+}
+
+.rules-welcome {
+  border-left-color: var(--accent-emerald);
+  background: var(--accent-emerald-bg);
+}
+
+.rules-forbidden {
+  border-left-color: #dc2626;
+  background: rgba(220, 38, 38, 0.1);
+}

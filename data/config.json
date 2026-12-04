@@ -7,12 +7,17 @@
     "chipFediverso": true,
     "chipSeguindo": true,
     "publicarSaberes": false,
-    "comentar": false
+    "comentar": false,
+    "citarNaPraca": false
   },
   "limites": {
     "postsPorDiaColaborador": 5,
     "postsPorDiaObservacao": 2,
     "postsPorDiaContaFediverso": 3,
+    "citacoesPorDiaObservacao": 1,
+    "citacoesPorDiaColaborador": 3,
+    "minPalavrasCitacao": 4,
+    "minCaracteresCitacao": 40,
     "comentariosPorDia": 30,
     "maxBodyLength": 2000,
     "minutosEdicao": 15,

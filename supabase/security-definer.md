@@ -50,7 +50,17 @@ Todas as funções `SECURITY DEFINER` do projeto seguem obrigatoriamente as 4 ga
 - **Quem pode executar:** Apenas `authenticated` (`REVOKE ALL ... FROM public, anon; GRANT EXECUTE ... TO authenticated`).
 - **Por que é segura:** (a) `search_path = public, pg_temp`; (b) checa `auth.uid()` e exige `posts.author_id = auth.uid()`, levantando erro caso contrário; (c) retorna apenas um `integer` agregado (nunca `user_id` de quem apreciou); (d) acesso anônimo revogado.
 
-### 9. `public.admin_moderate_target(p_report_id uuid, p_action text)` (Etapa 4 — RPC)
-- **O que faz:** Permite à Administração ocultar, restaurar (`hidden_at = null`) ou rejeitar denúncias de `post` e `comment`.
+### 9. `public.admin_moderate_target(p_report_id uuid, p_action text)` (Etapa 4 / 4A — RPC)
+- **O que faz:** Permite à Administração ocultar, restaurar (`hidden_at = null`) ou rejeitar denúncias de `post`, `comment` e `citation`.
 - **Quem pode executar:** Apenas `authenticated` que passe em `public.is_admin()` (`REVOKE ALL ... FROM public, anon; GRANT EXECUTE ... TO authenticated`).
 - **Por que é segura:** (a) `search_path = public, pg_temp`; (b) verifica `auth.uid()` + `public.is_admin()` no servidor; (c) retorna apenas `boolean`; (d) acesso anônimo revogado.
+
+### 10. `public.notify_on_citation()` (Etapa 4A — Trigger)
+- **O que faz:** Cria notificação discreta (`type = 'citacao'`) em `public.notifications` para a autora da postagem original quando outra pessoa cita sua postagem na Praça.
+- **Quem pode executar:** Apenas o trigger `trg_notify_on_citation` após `INSERT` em `public.posts`.
+- **Por que é segura:** (a) `search_path = public, pg_temp`; (b) usa `new.author_id` já validado por `auth.uid()`; (c) sem retorno; (d) trigger interno.
+
+### 11. `public.detach_my_citation(p_citation_post_id uuid)` (Etapa 4A — RPC)
+- **O que faz:** Permite à autora da postagem original retirar uma citação que a atinja (`cited_detached_at = now()`), mantendo apenas a reflexão de quem citou e exibindo `"Postagem original indisponível"` no cartão citado.
+- **Quem pode executar:** Apenas `authenticated` (`REVOKE ALL ... FROM public, anon; GRANT EXECUTE ... TO authenticated`).
+- **Por que é segura:** (a) `search_path = public, pg_temp`; (b) verifica `auth.uid()` e exige que `orig.author_id = auth.uid()`, levantando erro caso contrário; (c) retorna apenas `boolean`; (d) acesso anônimo revogado.

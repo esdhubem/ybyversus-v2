@@ -233,46 +233,36 @@
     const card = document.createElement('article');
     card.className = 'saber-card';
 
-    const meta = document.createElement('div');
-    meta.className = 'saber-meta';
+    // 1. Cabeçalho: avatar redondo + nome do autor + selo da origem
+    const head = document.createElement('div');
+    head.className = 'saber-card-head';
 
-    const author = document.createElement('span');
-    const dateText = post.createdAt ? new Date(post.createdAt).toLocaleString('pt-BR') : '';
-    author.textContent = `${post.authorName || post.authorHandle || 'Colaborador(a)'}${dateText ? ' • ' + dateText : ''}`;
+    const authorWrap = document.createElement('div');
+    authorWrap.className = 'saber-author-wrap';
+
+    const avatar = document.createElement('img');
+    avatar.className = 'saber-author-avatar';
+    avatar.src = post.authorAvatar || 'assets/logo-arara.png';
+    avatar.alt = post.authorName || 'Autor';
+    avatar.loading = 'lazy';
+
+    const authorName = document.createElement('strong');
+    authorName.className = 'saber-author-name';
+    authorName.textContent = post.authorName || post.authorHandle || 'Colaborador(a)';
+
+    authorWrap.appendChild(avatar);
+    authorWrap.appendChild(authorName);
 
     const origin = document.createElement('span');
     origin.className = 'saber-origin';
     origin.textContent = post.originLabel || 'Da Praça';
 
-    meta.appendChild(author);
-    meta.appendChild(origin);
-    card.appendChild(meta);
+    head.appendChild(authorWrap);
+    head.appendChild(origin);
+    card.appendChild(head);
 
-    if (post.title) {
-      const h2 = document.createElement('h2');
-      h2.className = 'saber-title';
-      h2.textContent = post.title;
-      card.appendChild(h2);
-    }
-
+    // Conteúdo (recolhido se houver Aviso de Conteúdo CW)
     const contentWrap = document.createElement('div');
-    if (post.htmlBody) {
-      const htmlDiv = document.createElement('div');
-      htmlDiv.className = 'saber-body saber-html';
-      htmlDiv.innerHTML = root.YbyFediverso
-        ? root.YbyFediverso.sanitizeFediverseHtml(post.htmlBody)
-        : post.body || '';
-      htmlDiv.querySelectorAll('a').forEach((a) => {
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-      });
-      contentWrap.appendChild(htmlDiv);
-    } else {
-      const body = document.createElement('p');
-      body.className = 'saber-body';
-      body.textContent = post.body || '';
-      contentWrap.appendChild(body);
-    }
 
     if (post.imageUrl) {
       const mediaWrap = document.createElement('div');
@@ -298,6 +288,18 @@
       contentWrap.appendChild(mediaWrap);
     }
 
+    const excerptText = post.title || (post.body ? (post.body.length > 150 ? post.body.slice(0, 147) + '...' : post.body) : '');
+    if (excerptText) {
+      const linkTitle = document.createElement('button');
+      linkTitle.type = 'button';
+      linkTitle.className = 'saber-headline-btn';
+      linkTitle.textContent = excerptText;
+      linkTitle.addEventListener('click', () => {
+        showNotice(post.authorName || 'Saber compartilhado', post.body || excerptText);
+      });
+      contentWrap.appendChild(linkTitle);
+    }
+
     if (post.spoilerText) {
       const cwBox = document.createElement('div');
       cwBox.className = 'saber-cw-box';
@@ -320,18 +322,88 @@
 
     card.appendChild(contentWrap);
 
+    // 2. Rodapé: data à esquerda + ícones discretos à direita (sem contador de curtidas)
+    const foot = document.createElement('div');
+    foot.className = 'saber-card-footer-row';
+
+    const dateSpan = document.createElement('span');
+    dateSpan.className = 'doc-meta';
+    dateSpan.textContent = post.createdAt ? new Date(post.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+
+    const iconActions = document.createElement('div');
+    iconActions.className = 'saber-icon-actions';
+
+    const hideBtn = document.createElement('button');
+    hideBtn.type = 'button';
+    hideBtn.className = 'card-icon-btn';
+    hideBtn.title = 'Ocultar esta postagem';
+    hideBtn.setAttribute('aria-label', 'Ocultar esta postagem');
+    hideBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+    hideBtn.addEventListener('click', () => card.remove());
+
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'card-icon-btn';
+    shareBtn.title = 'Compartilhar';
+    shareBtn.setAttribute('aria-label', 'Compartilhar');
+    shareBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+    shareBtn.addEventListener('click', () => {
+      const shareUrl = post.originUrl || window.location.href;
+      if (navigator.share) navigator.share({ title: post.authorName, url: shareUrl }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).catch(() => {});
+    });
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'card-icon-btn';
+    saveBtn.title = 'Salvar';
+    saveBtn.setAttribute('aria-label', 'Salvar');
+    saveBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
+    saveBtn.addEventListener('click', () => {
+      showNotice('Salvos', 'Os itens salvos serão sincronizados com a sua conta na Etapa 4.');
+    });
+
+    iconActions.appendChild(hideBtn);
+    iconActions.appendChild(shareBtn);
+    iconActions.appendChild(saveBtn);
+
     if (post.originUrl) {
-      const foot = document.createElement('div');
-      foot.className = 'saber-card-footer';
-      const link = document.createElement('a');
-      link.className = 'saber-origin-link';
-      link.href = post.originUrl;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = 'Ver na origem';
-      foot.appendChild(link);
-      card.appendChild(foot);
+      const originLink = document.createElement('a');
+      originLink.className = 'saber-origin-link';
+      originLink.href = post.originUrl;
+      originLink.target = '_blank';
+      originLink.rel = 'noopener noreferrer';
+      originLink.textContent = 'Ver na origem';
+      iconActions.appendChild(originLink);
     }
+
+    foot.appendChild(dateSpan);
+    foot.appendChild(iconActions);
+    card.appendChild(foot);
+
+    // 3. Barra de comentário estilo Facebook
+    const commentForm = document.createElement('form');
+    commentForm.className = 'saber-comment-bar';
+    const commentInput = document.createElement('input');
+    commentInput.type = 'text';
+    commentInput.placeholder = 'Escreva um comentário...';
+    commentInput.setAttribute('aria-label', 'Escreva um comentário');
+    const sendBtn = document.createElement('button');
+    sendBtn.type = 'submit';
+    sendBtn.className = 'saber-comment-send';
+    sendBtn.setAttribute('aria-label', 'Enviar comentário');
+    sendBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
+
+    commentForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!state.user) openModal('modal-auth');
+      else if (!state.profile) openProfileEditor();
+      else showNotice('Comentários', 'O envio de comentários será ativado na Etapa 4.');
+    });
+
+    commentForm.appendChild(commentInput);
+    commentForm.appendChild(sendBtn);
+    card.appendChild(commentForm);
 
     return card;
   }

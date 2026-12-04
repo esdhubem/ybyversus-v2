@@ -1304,3 +1304,58 @@ html[data-theme="dark"] .saber-headline-btn {
   justify-content: space-between;
   gap: 12px;
 }
+
+/* Botão Atualizar no topo de Saberes e botão Seguir no card */
+.feed-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-emerald);
+  background: var(--accent-emerald-bg);
+  color: var(--accent-emerald);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.saber-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-follow-pill {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-follow-pill.is-following {
+  border-color: var(--accent-emerald);
+  background: var(--accent-emerald-bg);
+  color: var(--accent-emerald);
+}
+
+.card-comment-btn {
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}

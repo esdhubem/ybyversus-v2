@@ -8,8 +8,29 @@
   const STORAGE = {
     THEME: 'yby_v2_theme',
     FONT_SIZE: 'yby_v2_font_size',
-    HIDDEN_WORDS: 'yby_v2_hidden_words'
+    HIDDEN_WORDS: 'yby_v2_hidden_words',
+    FOLLOWED_HANDLES: 'yby_v2_followed_handles'
   };
+
+  function getFollowedHandles() {
+    try {
+      const raw = localStorage.getItem(STORAGE.FOLLOWED_HANDLES);
+      return new Set(raw ? JSON.parse(raw) : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function toggleFollowedHandle(handle) {
+    if (!handle) return false;
+    const key = handle.toLowerCase();
+    const set = getFollowedHandles();
+    const nowFollowing = !set.has(key);
+    if (nowFollowing) set.add(key);
+    else set.delete(key);
+    localStorage.setItem(STORAGE.FOLLOWED_HANDLES, JSON.stringify(Array.from(set)));
+    return nowFollowing;
+  }
 
   function sortPostsByDateDesc(posts) {
     if (!Array.isArray(posts)) return [];
@@ -254,6 +275,24 @@
     authorWrap.appendChild(avatar);
     authorWrap.appendChild(authorName);
 
+    const headRight = document.createElement('div');
+    headRight.className = 'saber-head-right';
+
+    const authorKey = (post.authorHandle || post.authorName || '').toLowerCase();
+    if (authorKey) {
+      const followingNow = getFollowedHandles().has(authorKey);
+      const followPill = document.createElement('button');
+      followPill.type = 'button';
+      followPill.className = followingNow ? 'btn-follow-pill is-following' : 'btn-follow-pill';
+      followPill.textContent = followingNow ? 'Seguindo' : 'Seguir';
+      followPill.addEventListener('click', () => {
+        toggleFollowedHandle(authorKey);
+        renderFeed();
+        renderNoticiasFeed();
+      });
+      headRight.appendChild(followPill);
+    }
+
     let originEl;
     if (post.origin === 'fediverso') {
       originEl = document.createElement('span');
@@ -267,8 +306,9 @@
       originEl.textContent = post.originLabel || 'Da Praça';
     }
 
+    headRight.appendChild(originEl);
     head.appendChild(authorWrap);
-    head.appendChild(originEl);
+    head.appendChild(headRight);
     card.appendChild(head);
 
     // Conteúdo (recolhido se houver Aviso de Conteúdo CW)
@@ -363,6 +403,23 @@
     hideBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
     hideBtn.addEventListener('click', () => card.remove());
 
+    const commentBtn = document.createElement('button');
+    commentBtn.type = 'button';
+    commentBtn.className = 'card-icon-btn card-comment-btn';
+    commentBtn.title = 'Comentar';
+    commentBtn.setAttribute('aria-label', 'Comentar');
+    commentBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>0</span>';
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'card-icon-btn';
+    saveBtn.title = 'Salvar';
+    saveBtn.setAttribute('aria-label', 'Salvar');
+    saveBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
+    saveBtn.addEventListener('click', () => {
+      showNotice('Salvos', 'Os itens salvos serão sincronizados com a sua conta na Etapa 4.');
+    });
+
     const shareBtn = document.createElement('button');
     shareBtn.type = 'button';
     shareBtn.className = 'card-icon-btn';
@@ -375,29 +432,10 @@
       else if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).catch(() => {});
     });
 
-    const saveBtn = document.createElement('button');
-    saveBtn.type = 'button';
-    saveBtn.className = 'card-icon-btn';
-    saveBtn.title = 'Salvar';
-    saveBtn.setAttribute('aria-label', 'Salvar');
-    saveBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>';
-    saveBtn.addEventListener('click', () => {
-      showNotice('Salvos', 'Os itens salvos serão sincronizados com a sua conta na Etapa 4.');
-    });
-
     iconActions.appendChild(hideBtn);
-    iconActions.appendChild(shareBtn);
+    iconActions.appendChild(commentBtn);
     iconActions.appendChild(saveBtn);
-
-    if (post.originUrl) {
-      const originLink = document.createElement('a');
-      originLink.className = 'saber-origin-link';
-      originLink.href = post.originUrl;
-      originLink.target = '_blank';
-      originLink.rel = 'noopener noreferrer';
-      originLink.textContent = 'Ver na origem';
-      iconActions.appendChild(originLink);
-    }
+    iconActions.appendChild(shareBtn);
 
     foot.appendChild(dateSpan);
     foot.appendChild(iconActions);
@@ -410,6 +448,7 @@
     commentInput.type = 'text';
     commentInput.placeholder = 'Escreva um comentário...';
     commentInput.setAttribute('aria-label', 'Escreva um comentário');
+    commentBtn.addEventListener('click', () => commentInput.focus());
     const sendBtn = document.createElement('button');
     sendBtn.type = 'submit';
     sendBtn.className = 'saber-comment-send';
@@ -448,9 +487,14 @@
     const q = state.query.trim().toLowerCase();
     const hiddenWords = getHiddenWords();
 
+    const followedSet = getFollowedHandles();
     const filtered = sortPostsByDateDesc(sourcePosts).filter((p) => {
       if (state.filter === 'praca' && p.origin && p.origin !== 'praca') return false;
       if (state.filter === 'fediverso' && p.origin !== 'fediverso') return false;
+      if (state.filter === 'seguindo') {
+        const key = (p.authorHandle || p.authorName || '').toLowerCase();
+        if (!followedSet.has(key)) return false;
+      }
       const hay = `${p.title || ''} ${p.body || ''} ${p.authorName || ''} ${p.authorHandle || ''}`.toLowerCase();
       if (hiddenWords.some((w) => hay.includes(w))) return false;
       if (!q) return true;
@@ -1248,6 +1292,19 @@
     });
     document.getElementById('btn-back-from-noticias')?.addEventListener('click', () => {
       window.location.hash = '#praca';
+    });
+
+    document.getElementById('btn-refresh-praca')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-refresh-praca');
+      const label = btn?.querySelector('span');
+      if (btn) btn.disabled = true;
+      if (label) label.textContent = 'Buscando...';
+      try {
+        await refreshData(true);
+      } finally {
+        if (btn) btn.disabled = false;
+        if (label) label.textContent = 'Atualizar';
+      }
     });
 
     document.getElementById('btn-menu')?.addEventListener('click', () => openModal('drawer-backdrop'));

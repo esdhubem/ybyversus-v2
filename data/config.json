@@ -5,7 +5,7 @@
   },
   "flags": {
     "chipFediverso": true,
-    "chipSeguindo": false
+    "chipSeguindo": true
   },
   "limites": {
     "postsPorDiaColaborador": 5,

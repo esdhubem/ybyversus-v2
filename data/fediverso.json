@@ -16,12 +16,68 @@
   ],
   "instanciasBloqueadas": [],
   "contasBloqueadas": [],
+  "perfisSaberes": [
+    {
+      "instance": "mastodon.social",
+      "accountId": "115713162642574483",
+      "name": "Aves do Brasil",
+      "handle": "avesbrasil@mastodon.social"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "116498613014462096",
+      "name": "Omni Letters - Brasil",
+      "handle": "omnilettersbrasil@mastodon.social"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "109395294141523735",
+      "name": "Ecologia Digital",
+      "handle": "josemurilo@mato.social"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "107844807118140035",
+      "name": "Decolonial Atlas",
+      "handle": "decolonialatlas@kolektiva.social"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "109373857575281722",
+      "name": "Patrícia Nicoloso",
+      "handle": "patricianicoloso@masto.nu"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "115385601013675309",
+      "name": "Guilherme Nunes",
+      "handle": "guilhernunes_@mastodon.art"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "116324170535727124",
+      "name": "Haya .gaza",
+      "handle": "haya200@mastodon.social"
+    }
+  ],
   "perfisNoticias": [
     {
       "instance": "mastodon.social",
       "accountId": "117616066127001545",
       "name": "YBY VersuS",
       "handle": "ybyversus@mastodon.social"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "110685443222506009",
+      "name": "Notícias Brasil",
+      "handle": "noticiasbrasil@mastodon.social"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "113923763574165326",
+      "name": "ICL Notícias",
+      "handle": "iclnoticias.com.br@web.brid.gy"
     },
     {
       "instance": "mastodon.social",
@@ -40,6 +96,18 @@
       "accountId": "115262409541920234",
       "name": "TVT News",
       "handle": "tvtnews.com.br@web.brid.gy"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "109420999564570928",
+      "name": "Esquerda.Net",
+      "handle": "EsquerdaNet@masto.pt"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "113358427143848719",
+      "name": "BBC News Brasil",
+      "handle": "BBCBrasil@flipboard.com"
     },
     {
       "instance": "mastodon.social",

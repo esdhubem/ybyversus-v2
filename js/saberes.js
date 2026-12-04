@@ -15,9 +15,34 @@
     if (msg.includes('DAILY_COMMENT_LIMIT')) return 'Você atingiu o limite diário de comentários.';
     if (msg.includes('EDIT_WINDOW_EXPIRED')) return 'O prazo de 15 minutos para editar esta postagem já passou.';
     if (msg.includes('BLOCKED')) return 'Não é possível interagir devido a um bloqueio entre os perfis.';
+    if (msg.includes('DAILY_CITATION_LIMIT')) return 'Você atingiu o limite diário de citações na Praça. Volte amanhã!';
+    if (msg.includes('CITATION_ORIGIN_INVALID')) return 'Apenas postagens criadas na Praça podem ser citadas.';
+    if (msg.includes('CITATION_CHAIN_FORBIDDEN')) return 'Não é possível citar outra citação.';
+    if (msg.includes('CITATION_SELF_FORBIDDEN')) return 'Você não pode citar a própria postagem.';
+    if (msg.includes('CITATION_DISABLED_BY_AUTHOR')) return 'A autora optou por não permitir citações nesta postagem.';
+    if (msg.includes('CITATION_TOO_SHORT')) return 'A reflexão precisa ter pelo menos 4 palavras e 40 caracteres (sem contar links e emojis).';
     if (msg.includes('POST_UNAVAILABLE')) return 'Esta postagem não está mais disponível.';
     if (/row-level security/i.test(msg)) return 'Você não tem permissão para realizar esta ação.';
     return msg || 'Não foi possível concluir a ação.';
+  }
+
+  function validateCitationReflection(text, minWords, minChars) {
+    const reqWords = Number(minWords) || 4;
+    const reqChars = Number(minChars) || 40;
+    const noUrls = String(text || '').replace(/https?:\/\/\S+/gi, ' ');
+    const noEmojis = noUrls.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]+/gu, '');
+    const clean = noEmojis.replace(/\s+/g, ' ').trim();
+    const words = clean ? clean.split(/\s+/).filter(Boolean).length : 0;
+    const chars = clean.length;
+    if (words < reqWords || chars < reqChars) {
+      return {
+        ok: false,
+        words,
+        chars,
+        error: `Sua reflexão precisa ter pelo menos ${reqWords} palavras e ${reqChars} caracteres (sem contar links e emojis). Agora tem ${words} palavra(s) e ${chars} caractere(s).`
+      };
+    }
+    return { ok: true, words, chars, error: '' };
   }
 
   function extractYouTubeId(url) {
@@ -88,7 +113,7 @@
 
     let query = sb
       .from('posts')
-      .select('id, author_id, body, image_path, link_url, axis, cw_text, license, origin, allow_citations, created_at, edited_at, profiles!posts_author_id_fkey(slug, display_name, photo_path)')
+      .select('id, author_id, body, image_path, link_url, axis, cw_text, license, origin, allow_citations, cited_post_id, cited_detached_at, created_at, edited_at, profiles!posts_author_id_fkey(slug, display_name, photo_path, allow_citations)')
       .is('deleted_at', null)
       .is('hidden_at', null)
       .order('created_at', { ascending: false })
@@ -101,6 +126,24 @@
 
     const { data, error } = await query;
     if (error || !data) return [];
+
+    const citedIds = Array.from(
+      new Set(
+        data
+          .filter((r) => r.cited_post_id && !r.cited_detached_at)
+          .map((r) => r.cited_post_id)
+      )
+    );
+    const citedMap = new Map();
+    if (citedIds.length > 0) {
+      const { data: citedRows } = await sb
+        .from('posts')
+        .select('id, author_id, body, axis, cw_text, created_at, profiles!posts_author_id_fkey(slug, display_name)')
+        .in('id', citedIds)
+        .is('deleted_at', null)
+        .is('hidden_at', null);
+      (citedRows || []).forEach((cr) => citedMap.set(cr.id, cr));
+    }
 
     let savedSet = new Set();
     let appreciatedSet = new Set();
@@ -134,6 +177,28 @@
           linkUrl: row.link_url || '',
           spoilerText: row.cw_text || '',
           allowCitations: row.allow_citations !== false,
+          authorAllowCitations: prof.allow_citations !== false,
+          citedPostId: row.cited_post_id || null,
+          citedDetachedAt: row.cited_detached_at || null,
+          citedPost: row.cited_post_id
+            ? (() => {
+                if (row.cited_detached_at) return { unavailable: true };
+                const orig = citedMap.get(row.cited_post_id);
+                if (!orig) return { unavailable: true };
+                const origProf = orig.profiles || {};
+                return {
+                  unavailable: false,
+                  id: orig.id,
+                  authorId: orig.author_id,
+                  authorName: origProf.display_name || 'Colaborador(a)',
+                  authorHandle: origProf.slug ? `@${origProf.slug}` : '@colaborador',
+                  axis: orig.axis || 'Da Praça',
+                  body: orig.body || '',
+                  cwText: orig.cw_text || '',
+                  createdAt: orig.created_at
+                };
+              })()
+            : null,
           createdAt: row.created_at,
           editedAt: row.edited_at || null,
           isSaved: savedSet.has(row.id),
@@ -199,12 +264,13 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { translateDbError, extractYouTubeId };
+    module.exports = { translateDbError, extractYouTubeId, validateCitationReflection };
   }
 
   root.YbySaberes = {
     translateDbError,
     extractYouTubeId,
+    validateCitationReflection,
     buildVideoFacade,
     fetchUserFeatures,
     loadPracaPosts,

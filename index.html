@@ -518,6 +518,11 @@
           <textarea id="prof-links" rows="4" placeholder="Meu Site | https://exemplo.com&#10;Mastodon | https://organica.social/@usuario"></textarea>
         </fieldset>
 
+        <label class="check-inline">
+          <input type="checkbox" id="prof-allow-citations" checked>
+          <span>Permitir que outras pessoas citem minhas postagens na Praça</span>
+        </label>
+
         <div id="terms-accept-box" class="terms-box">
           <p class="doc-meta">Leia os documentos oficiais em Configurações → Documentos.</p>
           <label class="check-inline">
@@ -644,7 +649,8 @@
         </button>
       </div>
       <form id="form-publish-saber" class="stack-form">
-        <label for="pub-body">Seu saber ou pensamento *</label>
+        <div id="pub-cited-preview" class="saber-cited-card hidden"></div>
+        <label for="pub-body" id="pub-body-label">Seu saber ou pensamento *</label>
         <textarea id="pub-body" required maxlength="2000" rows="4" placeholder="Compartilhe uma reflexão, prática ou conhecimento..."></textarea>
 
         <label for="pub-axis">Eixo temático *</label>
@@ -666,6 +672,11 @@
           <option value="CC0">CC0 (Domínio público)</option>
           <option value="Todos os direitos reservados">Todos os direitos reservados</option>
         </select>
+
+        <label class="check-inline" id="pub-allow-citations-wrap">
+          <input type="checkbox" id="pub-allow-citations" checked>
+          <span>Permitir que outras pessoas citem esta postagem na Praça</span>
+        </label>
 
         <p class="doc-meta">Ao publicar, você confirma autoria ética e respeito às Regras de Convivência.</p>
         <p id="publish-feedback" class="form-feedback hidden"></p>

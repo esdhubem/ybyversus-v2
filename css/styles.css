@@ -1468,3 +1468,27 @@ html[data-theme="dark"] .btn-publish-pill {
   gap: 6px;
   flex-wrap: wrap;
 }
+
+.saber-cited-card {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent-emerald, #2e6f57);
+  border-radius: 10px;
+  background: var(--bg-soft, rgba(127, 127, 127, 0.06));
+  font-size: 0.9rem;
+}
+
+.saber-cited-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+}
+
+.saber-cited-unavailable {
+  font-style: italic;
+  color: var(--text-muted);
+}

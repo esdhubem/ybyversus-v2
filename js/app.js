@@ -102,6 +102,7 @@
     profile: null,
     features: new Set(),
     editingPostId: null,
+    citingPost: null,
     activityTab: 'notifications',
     visitorPreview: false,
     reportTarget: null
@@ -387,6 +388,41 @@
       contentWrap.appendChild(linkTitle);
     }
 
+    if (post.citedPost) {
+      const citedBox = document.createElement('div');
+      citedBox.className = post.citedPost.unavailable
+        ? 'saber-cited-card saber-cited-unavailable'
+        : 'saber-cited-card';
+      if (post.citedPost.unavailable) {
+        citedBox.textContent = 'Postagem original indisponível';
+      } else {
+        const cHead = document.createElement('div');
+        cHead.className = 'saber-cited-head';
+        const cAuthor = document.createElement('strong');
+        cAuthor.textContent = `${post.citedPost.authorName} (${post.citedPost.axis})`;
+        cHead.appendChild(cAuthor);
+        if (state.profile && post.citedPost.authorId === state.profile.id) {
+          const detachBtn = document.createElement('button');
+          detachBtn.type = 'button';
+          detachBtn.className = 'link-btn';
+          detachBtn.textContent = 'Retirar citação';
+          detachBtn.addEventListener('click', async () => {
+            const sb = root.YbySupabase.getClient();
+            const { error } = await sb.rpc('detach_my_citation', { p_citation_post_id: post.id });
+            if (error) showNotice('Retirar citação', root.YbySaberes.translateDbError(error));
+            else await loadDbPosts();
+          });
+          cHead.appendChild(detachBtn);
+        }
+        const cBody = document.createElement('p');
+        const txt = post.citedPost.body || '';
+        cBody.textContent = txt.length > 180 ? `${txt.slice(0, 177)}...` : txt;
+        citedBox.appendChild(cHead);
+        citedBox.appendChild(cBody);
+      }
+      contentWrap.appendChild(citedBox);
+    }
+
     if (post.spoilerText) {
       const cwBox = document.createElement('div');
       cwBox.className = 'saber-cw-box';
@@ -650,7 +686,21 @@
         reportBtn.type = 'button';
         reportBtn.className = 'link-btn';
         reportBtn.textContent = 'Denunciar';
-        reportBtn.addEventListener('click', () => openReportModal('post', post.id));
+        reportBtn.addEventListener('click', () => openReportModal(post.citedPost ? 'citation' : 'post', post.id));
+        if (
+          canCitePraca() &&
+          post.origin === 'praca' &&
+          !post.citedPost &&
+          post.allowCitations !== false &&
+          post.authorAllowCitations !== false
+        ) {
+          const citeBtn = document.createElement('button');
+          citeBtn.type = 'button';
+          citeBtn.className = 'link-btn';
+          citeBtn.textContent = 'Citar na Praça';
+          citeBtn.addEventListener('click', () => openPublishModal(null, post));
+          extraActions.appendChild(citeBtn);
+        }
         extraActions.appendChild(muteBtn);
         extraActions.appendChild(blockBtn);
         extraActions.appendChild(reportBtn);
@@ -894,6 +944,10 @@
     return Boolean(state.profile && (state.config?.flags?.comentar || state.features.has('comentar')));
   }
 
+  function canCitePraca() {
+    return Boolean(state.profile && (state.config?.flags?.citarNaPraca || state.features.has('citarNaPraca')));
+  }
+
   function populateAxisSelect() {
     const sel = document.getElementById('pub-axis');
     if (!sel) return;
@@ -909,20 +963,51 @@
     });
   }
 
-  function openPublishModal(postToEdit) {
+  function openPublishModal(postToEdit, postToCite) {
     if (!state.user) return openModal('modal-auth');
     if (!state.profile) return openProfileEditor();
     populateAxisSelect();
 
     const form = document.getElementById('form-publish-saber');
-    const titleEl = document.getElementById('publish-modal-title');
+    const titleEl = document.getElementById('publish-title');
+    const bodyEl = document.getElementById('pub-body');
+    const citedPreview = document.getElementById('pub-cited-preview');
+    const allowWrap = document.getElementById('pub-allow-citations-wrap');
+    const allowEl = document.getElementById('pub-allow-citations');
     const fb = document.getElementById('publish-feedback');
     if (fb) fb.classList.add('hidden');
     form?.reset();
+    if (citedPreview) {
+      citedPreview.innerHTML = '';
+      citedPreview.classList.add('hidden');
+    }
 
-    if (postToEdit) {
+    if (postToCite) {
+      state.editingPostId = null;
+      state.citingPost = postToCite;
+      if (titleEl) titleEl.textContent = 'Citar na Praça';
+      if (bodyEl) bodyEl.placeholder = 'O que isto te fez pensar?';
+      if (allowWrap) allowWrap.classList.add('hidden');
+      if (citedPreview) {
+        const strong = document.createElement('strong');
+        strong.textContent = `${postToCite.authorName || 'Colaborador(a)'} (${postToCite.axis || 'Da Praça'})`;
+        const p = document.createElement('p');
+        const txt = postToCite.body || '';
+        p.textContent = txt.length > 180 ? `${txt.slice(0, 177)}...` : txt;
+        citedPreview.appendChild(strong);
+        citedPreview.appendChild(p);
+        citedPreview.classList.remove('hidden');
+      }
+      if (postToCite.spoilerText) {
+        document.getElementById('pub-cw').value = postToCite.spoilerText;
+      }
+    } else if (postToEdit) {
       state.editingPostId = postToEdit.id;
+      state.citingPost = null;
       if (titleEl) titleEl.textContent = 'Editar Saber';
+      if (bodyEl) bodyEl.placeholder = 'Compartilhe uma reflexão, prática ou conhecimento...';
+      if (allowWrap) allowWrap.classList.toggle('hidden', Boolean(postToEdit.citedPost));
+      if (allowEl) allowEl.checked = postToEdit.allowCitations !== false;
       document.getElementById('pub-body').value = postToEdit.body || '';
       document.getElementById('pub-axis').value = postToEdit.axis || 'Geral';
       document.getElementById('pub-link').value = postToEdit.linkUrl || '';
@@ -930,7 +1015,11 @@
       document.getElementById('pub-license').value = postToEdit.license || 'CC BY-NC-SA';
     } else {
       state.editingPostId = null;
-      if (titleEl) titleEl.textContent = 'Publicar Saber';
+      state.citingPost = null;
+      if (titleEl) titleEl.textContent = 'Publicar em Saberes';
+      if (bodyEl) bodyEl.placeholder = 'Compartilhe uma reflexão, prática ou conhecimento...';
+      if (allowWrap) allowWrap.classList.remove('hidden');
+      if (allowEl) allowEl.checked = true;
     }
     openModal('modal-publish-saber');
   }
@@ -947,7 +1036,24 @@
     const linkUrl = document.getElementById('pub-link').value.trim() || null;
     const cwText = document.getElementById('pub-cw').value.trim() || null;
     const license = document.getElementById('pub-license').value;
+    const allowCitations = document.getElementById('pub-allow-citations')?.checked !== false;
     const fileInput = document.getElementById('pub-image');
+
+    if (state.citingPost && root.YbySaberes) {
+      const lim = state.config?.limites || {};
+      const check = root.YbySaberes.validateCitationReflection(
+        body,
+        lim.minPalavrasCitacao || 4,
+        lim.minCaracteresCitacao || 40
+      );
+      if (!check.ok) {
+        if (fb) {
+          fb.textContent = check.error;
+          fb.classList.remove('hidden');
+        }
+        return;
+      }
+    }
 
     try {
       let imagePath;
@@ -969,26 +1075,33 @@
           link_url: linkUrl,
           cw_text: cwText,
           license,
+          allow_citations: allowCitations,
           edited_at: new Date().toISOString()
         };
         if (imagePath) patch.image_path = imagePath;
         const { error } = await sb.from('posts').update(patch).eq('id', state.editingPostId);
         if (error) throw error;
       } else {
-        const { error } = await sb.from('posts').insert({
+        const payload = {
           author_id: state.profile.id,
           body,
           image_path: imagePath || null,
           link_url: linkUrl,
           axis,
           cw_text: cwText,
-          license
-        });
+          license,
+          allow_citations: state.citingPost ? false : allowCitations
+        };
+        if (state.citingPost) {
+          payload.cited_post_id = state.citingPost.id;
+        }
+        const { error } = await sb.from('posts').insert(payload);
         if (error) throw error;
       }
 
       closeModal('modal-publish-saber');
       state.editingPostId = null;
+      state.citingPost = null;
       await loadDbPosts();
       await loadMyActivityUI();
     } catch (err) {
@@ -1035,7 +1148,9 @@
           row.className = n.read_at ? 'activity-item' : 'activity-item is-unread';
           const who = n.actor ? n.actor.display_name : 'Alguém';
           const text = document.createElement('span');
-          text.textContent = `${who} comentou na sua postagem.`;
+          text.textContent = n.type === 'citacao'
+            ? `${who} citou sua postagem na Praça.`
+            : `${who} comentou na sua postagem.`;
           row.appendChild(text);
           if (!n.read_at) {
             const markBtn = document.createElement('button');
@@ -1252,7 +1367,7 @@
 
       li.appendChild(info);
       li.appendChild(select);
-      if (r.target_type === 'post' || r.target_type === 'comment') {
+      if (r.target_type === 'post' || r.target_type === 'comment' || r.target_type === 'citation') {
         const modWrap = document.createElement('div');
         modWrap.className = 'admin-mod-btns';
         [
@@ -1293,6 +1408,8 @@
       nameEl.value = state.profile.display_name || '';
       slugEl.value = state.profile.slug || '';
       bioEl.value = state.profile.bio || '';
+      const allowCitEl = document.getElementById('prof-allow-citations');
+      if (allowCitEl) allowCitEl.checked = state.profile.allow_citations !== false;
       tagsEl.value = (state.profile.tags || []).join(', ');
       termsBox.classList.add('hidden');
       acceptEl.required = false;
@@ -1363,7 +1480,8 @@
         display_name: displayName,
         photo_path: photoPath,
         bio,
-        tags
+        tags,
+        allow_citations: document.getElementById('prof-allow-citations')?.checked !== false
       });
       if (profErr) throw profErr;
 

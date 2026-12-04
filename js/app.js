@@ -356,8 +356,12 @@
     }
 
     updatePresenceUI();
-    await loadMutesAndBlocksUI();
-    await loadAdminPanelUI();
+    try {
+      await loadMutesAndBlocksUI();
+      await loadAdminPanelUI();
+    } catch (err) {
+      console.error('Erro ao carregar painéis secundários:', err);
+    }
   }
 
   function updatePresenceUI() {
@@ -786,20 +790,10 @@
     const hwInput = document.getElementById('hidden-words-input');
     if (hwInput) hwInput.value = localStorage.getItem(STORAGE.HIDDEN_WORDS) || '';
 
-    await refreshData();
-    root.YbySupabase.initSupabase(state.config.supabase);
-    const sb = root.YbySupabase.getClient();
-    if (sb) {
-      sb.auth.onAuthStateChange(() => {
-        syncAuthState().then(handleRoute);
-      });
-    }
-    await syncAuthState();
-    handleRoute();
+    // Registrar todos os botões IMEDIATAMENTE antes de qualquer requisição de rede
+    window.addEventListener('hashchange', handleRoute);
     setupPullToRefresh();
     registerSW();
-
-    window.addEventListener('hashchange', handleRoute);
 
     document.getElementById('btn-theme')?.addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme');
@@ -825,6 +819,7 @@
     document.getElementById('btn-close-auth')?.addEventListener('click', () => closeModal('modal-auth'));
     document.getElementById('form-auth')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const sb = root.YbySupabase.getClient();
       if (!sb) return;
       const email = document.getElementById('auth-email').value.trim();
       const fb = document.getElementById('auth-feedback');
@@ -848,6 +843,7 @@
     document.getElementById('form-profile-editor')?.addEventListener('submit', saveProfileForm);
 
     document.getElementById('btn-logout')?.addEventListener('click', async () => {
+      const sb = root.YbySupabase.getClient();
       if (sb) await sb.auth.signOut();
       state.user = null;
       state.profile = null;
@@ -871,6 +867,7 @@
     document.getElementById('btn-close-report')?.addEventListener('click', () => closeModal('modal-report'));
     document.getElementById('form-report')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const sb = root.YbySupabase.getClient();
       if (!sb || !state.profile || !state.reportTarget) return;
       await sb.from('reports').insert({
         reporter_id: state.profile.id,
@@ -941,5 +938,21 @@
         sec.focus();
       }
     });
+
+    // Agora sim carrega dados e sessão sem travar a interface
+    try {
+      await refreshData();
+      root.YbySupabase.initSupabase(state.config.supabase);
+      const sb = root.YbySupabase.getClient();
+      if (sb) {
+        sb.auth.onAuthStateChange(() => {
+          syncAuthState().then(handleRoute).catch((err) => console.error(err));
+        });
+      }
+      await syncAuthState();
+    } catch (err) {
+      console.error('Erro na inicialização:', err);
+    }
+    handleRoute();
   });
 })(typeof window !== 'undefined' ? window : globalThis);

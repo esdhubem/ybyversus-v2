@@ -682,11 +682,6 @@
           await toggleBlock(post.authorId, false);
           await loadDbPosts();
         });
-        const reportBtn = document.createElement('button');
-        reportBtn.type = 'button';
-        reportBtn.className = 'link-btn';
-        reportBtn.textContent = 'Denunciar';
-        reportBtn.addEventListener('click', () => openReportModal(post.citedPost ? 'citation' : 'post', post.id));
         if (
           canCitePraca() &&
           post.origin === 'praca' &&
@@ -703,15 +698,32 @@
         }
         extraActions.appendChild(muteBtn);
         extraActions.appendChild(blockBtn);
-        extraActions.appendChild(reportBtn);
       }
       card.appendChild(extraActions);
     }
 
-    // 4. Data e hora discretas abaixo da barra de comentário
+    // 4. Data e hora discretas à esquerda e Denunciar discreto à direita
     const dateRow = document.createElement('div');
     dateRow.className = 'saber-date-bottom';
     dateRow.appendChild(dateSpan);
+
+    const isOwnPost = Boolean(state.profile && post.authorId && post.authorId === state.profile.id);
+    if (!isOwnPost) {
+      const reportBtn = document.createElement('button');
+      reportBtn.type = 'button';
+      reportBtn.className = 'saber-report-discrete';
+      reportBtn.title = 'Denunciar esta postagem';
+      reportBtn.setAttribute('aria-label', 'Denunciar esta postagem');
+      reportBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span>Denunciar</span>';
+      reportBtn.addEventListener('click', () => {
+        if (!state.user) return openModal('modal-auth');
+        if (!state.profile) return openProfileEditor();
+        const targetId = String(post.id || post.originUrl || post.authorHandle || 'post');
+        openReportModal(post.citedPost ? 'citation' : 'post', targetId);
+      });
+      dateRow.appendChild(reportBtn);
+    }
+
     card.appendChild(dateRow);
 
     return card;

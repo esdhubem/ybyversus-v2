@@ -1375,7 +1375,30 @@ html[data-theme="dark"] .saber-headline-btn {
 
 .saber-date-bottom {
   margin-top: 8px;
-  padding-left: 4px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.saber-report-discrete {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 2px 4px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  opacity: 0.72;
+  cursor: pointer;
+}
+
+.saber-report-discrete:hover,
+.saber-report-discrete:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
 }
 
 /* Etapa 4: Publicar, Facade de Vídeo, Comentários reais e Minha Atividade */

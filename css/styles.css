@@ -1066,3 +1066,90 @@ html[data-theme="dark"] .brand-versus {
   cursor: pointer;
   text-align: left;
 }
+
+/* Etapa 3: Fediverso (CW, mídia sensível, Ver na origem) e Notícias */
+.saber-cw-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--accent-gold);
+  background: var(--bg-card);
+}
+
+.saber-cw-label {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.saber-html p {
+  margin: 0 0 8px;
+}
+
+.saber-html p:last-child {
+  margin-bottom: 0;
+}
+
+.saber-html a {
+  color: var(--accent-emerald);
+  word-break: break-word;
+}
+
+.saber-media-wrap {
+  position: relative;
+  margin-top: 10px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.saber-media-img {
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  display: block;
+}
+
+.saber-media-img.is-blurred {
+  filter: blur(22px);
+  transform: scale(1.06);
+}
+
+.saber-sensitive-btn {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.saber-card-footer {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.saber-origin-link {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: underline;
+}
+
+.news-editorial-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}

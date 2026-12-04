@@ -1,11 +1,13 @@
-const CACHE_NAME = 'ybyversus-v2-etapa2-v15';
+const CACHE_NAME = 'ybyversus-v2-etapa3-v1';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './css/styles.css',
   './vendor/supabase.min.js',
   './vendor/qrcode.min.js',
+  './vendor/purify.min.js',
   './js/supabase-client.js',
+  './js/fediverso.js',
   './js/bioperfil.js',
   './js/app.js',
   './manifest.json',
@@ -14,6 +16,8 @@ const SHELL_ASSETS = [
   './data/config.json',
   './data/documentos.json',
   './data/secoes.json',
+  './data/fediverso.json',
+  './data/noticias-yby.json',
   './data/posts.json'
 ];
 

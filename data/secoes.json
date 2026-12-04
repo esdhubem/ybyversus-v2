@@ -1,5 +1,5 @@
 [
-  { "id": "noticias", "titulo": "Notícias", "url": "" },
+  { "id": "noticias", "titulo": "Notícias", "url": "#noticias" },
   { "id": "vozes-e-causas", "titulo": "Vozes e Causas", "url": "" },
   { "id": "politicas-publicas", "titulo": "Políticas Públicas", "url": "" },
   { "id": "videos", "titulo": "Vídeos", "url": "" },

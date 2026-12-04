@@ -63,11 +63,17 @@
   if (typeof document === 'undefined') return;
 
   const state = {
-    config: { flags: { chipFediverso: false, chipSeguindo: false } },
+    config: { flags: { chipFediverso: false, chipSeguindo: false }, limites: { postsPorDiaContaFediverso: 3 } },
+    fediversoConfig: null,
     documents: [],
     sections: [],
     posts: [],
+    fediversoPosts: [],
+    noticiasYby: [],
+    noticiasFediverso: [],
     filter: 'tudo',
+    newsFilter: 'todas',
+    feedLimit: 20,
     query: '',
     isDev: new URLSearchParams(window.location.search).get('dev') === '1',
     user: null,
@@ -169,8 +175,12 @@
           const a = document.createElement('a');
           a.className = 'drawer-link';
           a.href = sec.url;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
+          if (!sec.url.startsWith('#')) {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+          } else {
+            a.addEventListener('click', () => closeModal('drawer-backdrop'));
+          }
           a.textContent = sec.titulo;
           li.appendChild(a);
         } else {
@@ -245,10 +255,83 @@
       card.appendChild(h2);
     }
 
-    const body = document.createElement('p');
-    body.className = 'saber-body';
-    body.textContent = post.body || '';
-    card.appendChild(body);
+    const contentWrap = document.createElement('div');
+    if (post.htmlBody) {
+      const htmlDiv = document.createElement('div');
+      htmlDiv.className = 'saber-body saber-html';
+      htmlDiv.innerHTML = root.YbyFediverso
+        ? root.YbyFediverso.sanitizeFediverseHtml(post.htmlBody)
+        : post.body || '';
+      htmlDiv.querySelectorAll('a').forEach((a) => {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      });
+      contentWrap.appendChild(htmlDiv);
+    } else {
+      const body = document.createElement('p');
+      body.className = 'saber-body';
+      body.textContent = post.body || '';
+      contentWrap.appendChild(body);
+    }
+
+    if (post.imageUrl) {
+      const mediaWrap = document.createElement('div');
+      mediaWrap.className = 'saber-media-wrap';
+      const img = document.createElement('img');
+      img.className = post.sensitive ? 'saber-media-img is-blurred' : 'saber-media-img';
+      img.src = post.imageUrl;
+      img.alt = post.imageAlt || 'Mídia da postagem';
+      img.loading = 'lazy';
+      mediaWrap.appendChild(img);
+
+      if (post.sensitive) {
+        const revealBtn = document.createElement('button');
+        revealBtn.type = 'button';
+        revealBtn.className = 'saber-sensitive-btn';
+        revealBtn.textContent = 'Mídia sensível • Ver imagem';
+        revealBtn.addEventListener('click', () => {
+          img.classList.remove('is-blurred');
+          revealBtn.remove();
+        });
+        mediaWrap.appendChild(revealBtn);
+      }
+      contentWrap.appendChild(mediaWrap);
+    }
+
+    if (post.spoilerText) {
+      const cwBox = document.createElement('div');
+      cwBox.className = 'saber-cw-box';
+      const cwLabel = document.createElement('p');
+      cwLabel.className = 'saber-cw-label';
+      cwLabel.textContent = `Aviso de conteúdo: ${post.spoilerText}`;
+      const cwBtn = document.createElement('button');
+      cwBtn.type = 'button';
+      cwBtn.className = 'btn-secondary small-btn';
+      cwBtn.textContent = 'Ver conteúdo';
+      contentWrap.classList.add('hidden');
+      cwBtn.addEventListener('click', () => {
+        const shown = contentWrap.classList.toggle('hidden') === false;
+        cwBtn.textContent = shown ? 'Ocultar conteúdo' : 'Ver conteúdo';
+      });
+      cwBox.appendChild(cwLabel);
+      cwBox.appendChild(cwBtn);
+      card.appendChild(cwBox);
+    }
+
+    card.appendChild(contentWrap);
+
+    if (post.originUrl) {
+      const foot = document.createElement('div');
+      foot.className = 'saber-card-footer';
+      const link = document.createElement('a');
+      link.className = 'saber-origin-link';
+      link.href = post.originUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Ver na origem';
+      foot.appendChild(link);
+      card.appendChild(foot);
+    }
 
     return card;
   }
@@ -264,14 +347,16 @@
     const feed = document.getElementById('saberes-feed');
     if (!feed) return;
 
-    const sourcePosts = state.isDev && state.posts.length === 0 ? DEV_SAMPLE_POSTS : state.posts;
-    document.getElementById('dev-banner')?.classList.toggle('hidden', !(state.isDev && state.posts.length === 0));
+    const combinedPosts = [...state.posts, ...state.fediversoPosts];
+    const sourcePosts = state.isDev && combinedPosts.length === 0 ? DEV_SAMPLE_POSTS : combinedPosts;
+    document.getElementById('dev-banner')?.classList.toggle('hidden', !(state.isDev && combinedPosts.length === 0));
 
     const q = state.query.trim().toLowerCase();
     const hiddenWords = getHiddenWords();
 
     const filtered = sortPostsByDateDesc(sourcePosts).filter((p) => {
       if (state.filter === 'praca' && p.origin && p.origin !== 'praca') return false;
+      if (state.filter === 'fediverso' && p.origin !== 'fediverso') return false;
       const hay = `${p.title || ''} ${p.body || ''} ${p.authorName || ''} ${p.authorHandle || ''}`.toLowerCase();
       if (hiddenWords.some((w) => hay.includes(w))) return false;
       if (!q) return true;
@@ -292,7 +377,8 @@
       return;
     }
 
-    const blocks = groupConsecutivePosts(filtered);
+    const visibleItems = filtered.slice(0, state.feedLimit);
+    const blocks = groupConsecutivePosts(visibleItems);
     blocks.forEach((block) => {
       if (block.type === 'single') {
         feed.appendChild(createPostCard(block.post));
@@ -323,6 +409,39 @@
       wrapper.appendChild(toggleBtn);
       wrapper.appendChild(restContainer);
       feed.appendChild(wrapper);
+    });
+
+    if (filtered.length > state.feedLimit) {
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'btn-secondary';
+      moreBtn.textContent = 'Ver mais';
+      moreBtn.addEventListener('click', () => {
+        state.feedLimit += 20;
+        renderFeed();
+      });
+      feed.appendChild(moreBtn);
+    }
+  }
+
+  function renderNoticiasFeed() {
+    const feed = document.getElementById('noticias-feed');
+    if (!feed) return;
+
+    const combined = sortPostsByDateDesc([...state.noticiasYby, ...state.noticiasFediverso]).filter((p) => {
+      if (state.newsFilter === 'blog') return p.origin === 'blog';
+      if (state.newsFilter === 'fediverso') return p.origin === 'fediverso';
+      return true;
+    });
+
+    feed.innerHTML = '';
+    if (combined.length === 0) {
+      feed.innerHTML = '<div class="empty-state"><h2>Nenhuma notícia carregada</h2><p>Puxe para atualizar ou tente novamente em instantes.</p></div>';
+      return;
+    }
+
+    combined.slice(0, 30).forEach((item) => {
+      feed.appendChild(createPostCard(item));
     });
   }
 
@@ -651,6 +770,9 @@
         toggleMute,
         toggleBlock
       });
+    } else if (hash === '#noticias') {
+      switchView('noticias');
+      renderNoticiasFeed();
     } else if (hash === '#tempo') {
       switchView('tempo');
     } else if (hash === '#presenca') {
@@ -750,20 +872,43 @@
     a.click();
   }
 
-  async function refreshData() {
-    const [config, docs, sections, posts] = await Promise.all([
+  async function refreshData(forceFediverso) {
+    const [config, docs, sections, posts, fedCfg, newsYby] = await Promise.all([
       fetchJson('data/config.json', state.config),
       fetchJson('data/documentos.json', []),
       fetchJson('data/secoes.json', []),
-      fetchJson('data/posts.json', [])
+      fetchJson('data/posts.json', []),
+      fetchJson('data/fediverso.json', null),
+      fetchJson('data/noticias-yby.json', [])
     ]);
     state.config = config || state.config;
     state.documents = Array.isArray(docs) ? docs : [];
     state.sections = Array.isArray(sections) ? sections : [];
     state.posts = Array.isArray(posts) ? posts : [];
+    state.fediversoConfig = fedCfg;
+    state.noticiasYby = Array.isArray(newsYby) ? newsYby : [];
     renderChips();
     renderDocuments();
     renderFeed();
+    renderNoticiasFeed();
+
+    if (root.YbyFediverso && fedCfg) {
+      const maxPerDay = (state.config.limites && state.config.limites.postsPorDiaContaFediverso) || 3;
+      if (state.config.flags && state.config.flags.chipFediverso) {
+        root.YbyFediverso.loadPraçaFediversoPosts(fedCfg, maxPerDay, Boolean(forceFediverso))
+          .then((items) => {
+            state.fediversoPosts = items || [];
+            renderFeed();
+          })
+          .catch(() => {});
+      }
+      root.YbyFediverso.loadNewsFediversoPosts(fedCfg, maxPerDay, Boolean(forceFediverso))
+        .then((items) => {
+          state.noticiasFediverso = items || [];
+          renderNoticiasFeed();
+        })
+        .catch(() => {});
+    }
   }
 
   function setupPullToRefresh() {
@@ -792,7 +937,7 @@
       pulling = false;
       if (indicator && !indicator.classList.contains('hidden')) {
         if (ptrText) ptrText.textContent = 'Atualizando...';
-        await refreshData();
+        await refreshData(true);
         setTimeout(() => indicator.classList.add('hidden'), 400);
       }
     });
@@ -920,6 +1065,21 @@
         c.setAttribute('aria-selected', String(active));
       });
       renderFeed();
+    });
+
+    document.getElementById('news-chips-bar')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip');
+      if (!btn) return;
+      state.newsFilter = btn.dataset.newsFilter || 'todas';
+      document.querySelectorAll('#news-chips-bar .chip').forEach((c) => {
+        const active = c === btn;
+        c.classList.toggle('active', active);
+        c.setAttribute('aria-selected', String(active));
+      });
+      renderNoticiasFeed();
+    });
+    document.getElementById('btn-back-from-noticias')?.addEventListener('click', () => {
+      window.location.hash = '#praca';
     });
 
     document.getElementById('btn-menu')?.addEventListener('click', () => openModal('drawer-backdrop'));

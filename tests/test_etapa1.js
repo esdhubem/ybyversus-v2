@@ -54,7 +54,7 @@ for (const rel of jsonFiles) {
   JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 }
 const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/config.json'), 'utf8'));
-assert.strictEqual(cfg.flags.chipFediverso, false, 'chipFediverso deve iniciar false');
+assert.strictEqual(typeof cfg.flags.chipFediverso, 'boolean', 'chipFediverso deve ser boolean');
 assert.strictEqual(cfg.flags.chipSeguindo, false, 'chipSeguindo deve iniciar false');
 assert.strictEqual(cfg.limites.postsPorDiaColaborador, 5);
 assert.strictEqual(cfg.limites.denunciasParaOcultar, 3);

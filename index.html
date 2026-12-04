@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://hwtinbfhsywuahcvnrmk.supabase.co; style-src 'self'; script-src 'self'; connect-src 'self' https://hwtinbfhsywuahcvnrmk.supabase.co wss://hwtinbfhsywuahcvnrmk.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https:; style-src 'self'; script-src 'self'; connect-src 'self' https://hwtinbfhsywuahcvnrmk.supabase.co wss://hwtinbfhsywuahcvnrmk.supabase.co https://mastodon.social https://organica.social; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>YBY versus — Praça Pública Digital</title>
   <meta name="description" content="Praça Pública Digital YBY versus: Saberes e Pensamentos em ordem do tempo, sem algoritmo e sem impulsionamento.">
   <link rel="canonical" href="https://ybyversus.org/">
@@ -369,6 +369,27 @@
       <section id="view-bioperfil" class="view-section hidden">
         <div class="section-pad" id="bioperfil-container"></div>
       </section>
+
+      <!-- ROTA DE NOTÍCIAS (Blog YBY + Fediverso fora do menu público do Blog) -->
+      <section id="view-noticias" class="view-section hidden" aria-label="Notícias do Fediverso e Blog">
+        <div class="section-pad">
+          <div class="news-editorial-bar">
+            <div>
+              <h1 class="feed-title">Notícias &amp; Fediverso</h1>
+              <p class="feed-subtitle">Em ordem do tempo • Publicações externas são de responsabilidade de suas fontes originais.</p>
+            </div>
+            <button type="button" class="btn-secondary small-btn" id="btn-back-from-noticias">Voltar à Praça</button>
+          </div>
+
+          <div class="chips-bar" id="news-chips-bar" role="tablist" aria-label="Filtros de notícias">
+            <button type="button" class="chip active" role="tab" aria-selected="true" data-news-filter="todas">Todas</button>
+            <button type="button" class="chip" role="tab" aria-selected="false" data-news-filter="blog">Do Blog YBY</button>
+            <button type="button" class="chip" role="tab" aria-selected="false" data-news-filter="fediverso">Do Fediverso</button>
+          </div>
+
+          <div id="noticias-feed" class="saberes-feed"></div>
+        </div>
+      </section>
     </main>
 
     <!-- NAVEGAÇÃO INFERIOR -->
@@ -577,7 +598,9 @@
 
   <script src="vendor/supabase.min.js"></script>
   <script src="vendor/qrcode.min.js"></script>
+  <script src="vendor/purify.min.js"></script>
   <script src="js/supabase-client.js"></script>
+  <script src="js/fediverso.js"></script>
   <script src="js/bioperfil.js"></script>
   <script src="js/app.js"></script>
 </body>

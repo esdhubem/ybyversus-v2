@@ -4,7 +4,7 @@
     "anonKey": "sb_publishable__XiIw7yXoT8gtYfjulVE0A_lxEFVkN9"
   },
   "flags": {
-    "chipFediverso": false,
+    "chipFediverso": true,
     "chipSeguindo": false
   },
   "limites": {

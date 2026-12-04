@@ -15,5 +15,37 @@
     "MulheresEGenero"
   ],
   "instanciasBloqueadas": [],
-  "contasBloqueadas": []
+  "contasBloqueadas": [],
+  "perfisNoticias": [
+    {
+      "instance": "mastodon.social",
+      "accountId": "117616066127001545",
+      "name": "YBY VersuS",
+      "handle": "ybyversus@mastodon.social"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "115742354146840995",
+      "name": "Outras Palavras",
+      "handle": "outraspalavras.net@outraspalavras.net"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "113186957071606772",
+      "name": "Brasil de Fato",
+      "handle": "brasildefato.com.br@web.brid.gy"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "115262409541920234",
+      "name": "TVT News",
+      "handle": "tvtnews.com.br@web.brid.gy"
+    },
+    {
+      "instance": "mastodon.social",
+      "accountId": "113126042592130748",
+      "name": "Portal Insurgência Magisterial",
+      "handle": "portalinsurgenciamagisterial@mastodon.social"
+    }
+  ]
 }

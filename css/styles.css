@@ -1363,3 +1363,7 @@ html[data-theme="dark"] .saber-headline-btn {
   font-size: 0.82rem;
   font-weight: 600;
 }
+
+.card-heart-btn.is-liked {
+  color: #e11d48;
+}

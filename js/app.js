@@ -395,6 +395,20 @@
     const iconActions = document.createElement('div');
     iconActions.className = 'saber-icon-actions';
 
+    const heartBtn = document.createElement('button');
+    heartBtn.type = 'button';
+    heartBtn.className = 'card-icon-btn card-heart-btn';
+    heartBtn.title = 'Apreciar';
+    heartBtn.setAttribute('aria-label', 'Apreciar');
+    heartBtn.setAttribute('aria-pressed', 'false');
+    heartBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+    heartBtn.addEventListener('click', () => {
+      const liked = heartBtn.classList.toggle('is-liked');
+      heartBtn.setAttribute('aria-pressed', String(liked));
+      const svg = heartBtn.querySelector('svg');
+      if (svg) svg.setAttribute('fill', liked ? 'currentColor' : 'none');
+    });
+
     const hideBtn = document.createElement('button');
     hideBtn.type = 'button';
     hideBtn.className = 'card-icon-btn';
@@ -432,6 +446,7 @@
       else if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).catch(() => {});
     });
 
+    iconActions.appendChild(heartBtn);
     iconActions.appendChild(hideBtn);
     iconActions.appendChild(commentBtn);
     iconActions.appendChild(saveBtn);

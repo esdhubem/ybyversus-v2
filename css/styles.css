@@ -1197,16 +1197,16 @@ html[data-theme="dark"] .saber-origin-link {
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--accent-emerald);
-  font-size: 1rem;
-  font-weight: 700;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 html[data-theme="dark"] .saber-headline-btn {
-  color: #60a5fa;
+  color: var(--text);
 }
 
 .saber-card-footer-row {
@@ -1530,12 +1530,18 @@ html[data-theme="dark"] .btn-publish-pill {
   min-width: 0;
   text-align: left;
   margin: 0;
+  color: var(--accent-emerald);
   font-size: 0.96rem;
+  font-weight: 700;
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+html[data-theme="dark"] .news-compact-title {
+  color: #60a5fa;
 }
 
 .news-compact-thumb {

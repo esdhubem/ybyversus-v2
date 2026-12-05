@@ -106,7 +106,8 @@
     repostingNews: null,
     activityTab: 'notifications',
     visitorPreview: false,
-    reportTarget: null
+    reportTarget: null,
+    pendingBlockPost: null
   };
 
   const DEV_SAMPLE_POSTS = [
@@ -256,7 +257,8 @@
     }
   }
 
-  const BLOCKED_NEWS_KEY = 'yby_blocked_news_sources_v1';
+  const BLOCKED_NEWS_KEY = 'yby_blocked_news_sources_v2';
+  try { localStorage.removeItem('yby_blocked_news_sources_v1'); } catch (_) {}
   const NEWS_MARKER = '[yby-noticia]';
 
   function getBlockedNewsSources() {
@@ -839,18 +841,8 @@
       blockBtn.title = 'Bloquear este perfil';
       blockBtn.setAttribute('aria-label', 'Bloquear este perfil');
       blockBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg><span>Bloquear</span>';
-      blockBtn.addEventListener('click', async () => {
-        if (post.isDbPost && post.authorId) {
-          if (!state.user) return openModal('modal-auth');
-          if (!state.profile) return openProfileEditor();
-          await toggleBlock(post.authorId, false);
-          await loadDbPosts();
-        } else {
-          const sourceKey = (post.authorHandle || post.authorName || '').toLowerCase();
-          blockNewsSource(sourceKey);
-          renderFeed();
-          renderNoticiasFeed();
-        }
+      blockBtn.addEventListener('click', () => {
+        openBlockConfirmModal(post);
       });
       rightFooter.appendChild(blockBtn);
 
@@ -1823,6 +1815,29 @@
     openModal('modal-report');
   }
 
+  function openBlockConfirmModal(post) {
+    state.pendingBlockPost = post || null;
+    openModal('modal-block-confirm');
+  }
+
+  async function confirmPendingBlock() {
+    const post = state.pendingBlockPost;
+    state.pendingBlockPost = null;
+    closeModal('modal-block-confirm');
+    if (!post) return;
+    if (post.isDbPost && post.authorId) {
+      if (!state.user) return openModal('modal-auth');
+      if (!state.profile) return openProfileEditor();
+      await toggleBlock(post.authorId, false);
+      await loadDbPosts();
+    } else {
+      const sourceKey = (post.authorHandle || post.authorName || '').toLowerCase();
+      blockNewsSource(sourceKey);
+      renderFeed();
+      renderNoticiasFeed();
+    }
+  }
+
   async function exportMyData() {
     const sb = root.YbySupabase.getClient();
     if (!sb || !state.user) return;
@@ -2113,6 +2128,24 @@
     document.getElementById('btn-ok-notice')?.addEventListener('click', () => closeModal('modal-notice'));
     document.getElementById('modal-notice')?.addEventListener('click', (e) => {
       if (e.target.id === 'modal-notice') closeModal('modal-notice');
+    });
+
+    document.getElementById('btn-close-block-confirm')?.addEventListener('click', () => {
+      state.pendingBlockPost = null;
+      closeModal('modal-block-confirm');
+    });
+    document.getElementById('btn-cancel-block-confirm')?.addEventListener('click', () => {
+      state.pendingBlockPost = null;
+      closeModal('modal-block-confirm');
+    });
+    document.getElementById('modal-block-confirm')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-block-confirm') {
+        state.pendingBlockPost = null;
+        closeModal('modal-block-confirm');
+      }
+    });
+    document.getElementById('btn-confirm-block')?.addEventListener('click', () => {
+      confirmPendingBlock();
     });
 
     document.querySelectorAll('.nav-item').forEach((btn) => {

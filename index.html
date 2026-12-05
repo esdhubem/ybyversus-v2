@@ -699,6 +699,23 @@
     </div>
   </div>
 
+  <!-- CONFIRMAR BLOQUEIO -->
+  <div id="modal-block-confirm" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="block-confirm-title">
+      <div class="modal-header">
+        <h2 id="block-confirm-title">Bloquear perfil</h2>
+        <button type="button" class="icon-btn" id="btn-close-block-confirm" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <p class="modal-body-text">Se você bloquear esse perfil, você não verá mais postagens dele, nem ele as suas. Se o problema persistir, entre em contato conosco.</p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+        <button type="button" class="btn-secondary" id="btn-cancel-block-confirm">Cancelar</button>
+        <button type="button" class="btn-primary" id="btn-confirm-block">Bloquear</button>
+      </div>
+    </div>
+  </div>
+
   <script src="vendor/supabase.min.js"></script>
   <script src="vendor/qrcode.min.js"></script>
   <script src="vendor/purify.min.js"></script>

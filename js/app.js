@@ -657,7 +657,8 @@
     });
 
     iconActions.appendChild(heartBtn);
-    if (isNewsFeed) {
+    const isOwnPost = Boolean(state.profile && post.authorId && post.authorId === state.profile.id);
+    if (isNewsFeed || (!isOwnPost && !post.citedPost)) {
       const repostBtn = document.createElement('button');
       repostBtn.type = 'button';
       repostBtn.className = 'card-icon-btn';
@@ -672,7 +673,19 @@
           showNotice('Limite diário', limCheck.error);
           return;
         }
-        openPublishModal(null, null, post);
+        if (post.isDbPost && post.origin === 'praca') {
+          if (post.allowCitations === false || post.authorAllowCitations === false) {
+            showNotice('Citar na Praça', 'A autora optou por não permitir citações nesta postagem.');
+            return;
+          }
+          if (!canCitePraca()) {
+            showNotice('Citar na Praça', 'Este recurso ainda está em testes e não foi liberado para esta conta.');
+            return;
+          }
+          openPublishModal(null, post);
+        } else {
+          openPublishModal(null, null, post);
+        }
       });
       iconActions.appendChild(repostBtn);
     }
@@ -806,30 +819,7 @@
           await toggleMute(post.authorId, false);
           await loadDbPosts();
         });
-        const blockBtn = document.createElement('button');
-        blockBtn.type = 'button';
-        blockBtn.className = 'link-btn';
-        blockBtn.textContent = 'Bloquear';
-        blockBtn.addEventListener('click', async () => {
-          await toggleBlock(post.authorId, false);
-          await loadDbPosts();
-        });
-        if (
-          canCitePraca() &&
-          post.origin === 'praca' &&
-          !post.citedPost &&
-          post.allowCitations !== false &&
-          post.authorAllowCitations !== false
-        ) {
-          const citeBtn = document.createElement('button');
-          citeBtn.type = 'button';
-          citeBtn.className = 'link-btn';
-          citeBtn.textContent = 'Citar na Praça';
-          citeBtn.addEventListener('click', () => openPublishModal(null, post));
-          extraActions.appendChild(citeBtn);
-        }
         extraActions.appendChild(muteBtn);
-        extraActions.appendChild(blockBtn);
       }
       card.appendChild(extraActions);
     }
@@ -839,25 +829,30 @@
     dateRow.className = 'saber-date-bottom';
     dateRow.appendChild(dateSpan);
 
-    const isOwnPost = Boolean(state.profile && post.authorId && post.authorId === state.profile.id);
     if (!isOwnPost) {
       const rightFooter = document.createElement('div');
       rightFooter.className = 'saber-footer-actions-right';
 
-      if (isNewsFeed) {
-        const blockNewsBtn = document.createElement('button');
-        blockNewsBtn.type = 'button';
-        blockNewsBtn.className = 'saber-report-discrete';
-        blockNewsBtn.title = 'Bloquear esta fonte';
-        blockNewsBtn.setAttribute('aria-label', 'Bloquear esta fonte');
-        blockNewsBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg><span>Bloquear</span>';
-        blockNewsBtn.addEventListener('click', () => {
+      const blockBtn = document.createElement('button');
+      blockBtn.type = 'button';
+      blockBtn.className = 'saber-report-discrete';
+      blockBtn.title = 'Bloquear este perfil';
+      blockBtn.setAttribute('aria-label', 'Bloquear este perfil');
+      blockBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg><span>Bloquear</span>';
+      blockBtn.addEventListener('click', async () => {
+        if (post.isDbPost && post.authorId) {
+          if (!state.user) return openModal('modal-auth');
+          if (!state.profile) return openProfileEditor();
+          await toggleBlock(post.authorId, false);
+          await loadDbPosts();
+        } else {
           const sourceKey = (post.authorHandle || post.authorName || '').toLowerCase();
           blockNewsSource(sourceKey);
+          renderFeed();
           renderNoticiasFeed();
-        });
-        rightFooter.appendChild(blockNewsBtn);
-      }
+        }
+      });
+      rightFooter.appendChild(blockBtn);
 
       const reportBtn = document.createElement('button');
       reportBtn.type = 'button';
@@ -899,7 +894,10 @@
     const hiddenWords = getHiddenWords();
 
     const followedSet = getFollowedHandles();
+    const blockedSources = getBlockedNewsSources();
     const filtered = sortPostsByDateDesc(sourcePosts).filter((p) => {
+      const sourceKey = (p.authorHandle || p.authorName || '').toLowerCase();
+      if (!p.isDbPost && sourceKey && blockedSources.has(sourceKey)) return false;
       if (state.filter === 'praca' && p.origin && p.origin !== 'praca') return false;
       if (state.filter === 'fediverso' && p.origin !== 'fediverso') return false;
       if (state.filter === 'seguindo') {

@@ -471,7 +471,10 @@
         contentWrap.appendChild(subTitle);
       }
 
-      const bodyText = cleanBody || rawTitle;
+      let bodyText = cleanBody || rawTitle;
+      if (hasDistinctTitle && bodyText.startsWith(rawTitle)) {
+        bodyText = bodyText.slice(rawTitle.length).trim();
+      }
       if (bodyText) {
         const bodyP = document.createElement('p');
         bodyP.className = 'saber-body-text';

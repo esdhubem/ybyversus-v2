@@ -10,7 +10,7 @@
   'use strict';
 
   const CACHE_TTL_MS = 10 * 60 * 1000;
-  const DB_NAME = 'yby_v2_fediverso_db';
+  const DB_NAME = 'yby_v2_fediverso_db_v2';
   const STORE_NAME = 'timelines';
 
   function sanitizeFediverseHtml(html, purifier) {
@@ -77,8 +77,26 @@
       const cleanHtml = sanitizeFediverseHtml(s.content || '', purifier)
         .replace(/<a[^>]*>\s*https?:\/\/[^<]+<\/a>/gi, '')
         .trim();
+      const plainWithBreaks = cleanHtml
+        .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/https?:\/\/\S+/gi, '')
+        .trim();
+      const paragraphs = plainWithBreaks
+        .split(/\n+/)
+        .map((p) => p.replace(/\s+#[\p{L}\p{N}_]+/gu, '').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+      const cardTitle = s.card && s.card.title ? String(s.card.title).trim() : '';
+      const newsTitle = cardTitle || paragraphs[0] || '';
+      const cleanBodyText = paragraphs.join(' ').trim();
       const attachments = Array.isArray(s.media_attachments) ? s.media_attachments : [];
       const media = attachments.find((m) => m && m.type === 'image' && (m.preview_url || m.url)) || null;
+      const cardImage = s.card && s.card.image ? String(s.card.image).trim() : '';
       const videoMedia = attachments.find((m) => m && (m.type === 'video' || m.type === 'gifv') && m.url) || null;
 
       out.push({
@@ -89,13 +107,14 @@
         authorAvatar: (s.account && (s.account.avatar_static || s.account.avatar)) || '',
         origin: originType,
         originLabel: customLabel || `Fediverso • ${instance}`,
-        originUrl: s.url || '',
+        originUrl: (s.card && s.card.url) || s.url || '',
         spoilerText: (s.spoiler_text || '').trim(),
         sensitive: Boolean(s.sensitive),
+        title: newsTitle,
         htmlBody: cleanHtml,
-        body: cleanHtml.replace(/<[^>]+>/g, ' ').replace(/https?:\/\/\S+/gi, '').replace(/\s+/g, ' ').trim(),
-        imageUrl: media ? (media.preview_url || media.url) : '',
-        imageAlt: media && media.description ? media.description : 'Mídia do Fediverso',
+        body: cleanBodyText,
+        imageUrl: media ? (media.preview_url || media.url) : cardImage,
+        imageAlt: (media && media.description) || newsTitle || 'Mídia do Fediverso',
         videoUrl: videoMedia ? videoMedia.url : '',
         videoPoster: videoMedia ? (videoMedia.preview_url || '') : '',
         createdAt: s.created_at || new Date().toISOString()

@@ -1532,6 +1532,10 @@ html[data-theme="dark"] .btn-publish-pill {
   margin: 0;
   font-size: 0.96rem;
   line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .news-compact-thumb {

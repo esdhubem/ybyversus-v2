@@ -459,16 +459,27 @@
         }
       }
 
-      const excerptText = post.title || (cleanBody ? (cleanBody.length > 150 ? cleanBody.slice(0, 147) + '...' : cleanBody) : '');
-      if (excerptText) {
-        const linkTitle = document.createElement('button');
-        linkTitle.type = 'button';
-        linkTitle.className = 'saber-headline-btn';
-        linkTitle.textContent = excerptText;
-        linkTitle.addEventListener('click', () => {
+      const rawTitle = (post.title || '').trim();
+      const hasDistinctTitle = Boolean(rawTitle && cleanBody && rawTitle !== cleanBody && rawTitle.length <= 120);
+      if (hasDistinctTitle) {
+        const subTitle = document.createElement('div');
+        subTitle.className = 'saber-card-kicker';
+        subTitle.textContent = rawTitle;
+        subTitle.addEventListener('click', () => {
           openReaderModal({ ...post, body: cleanBody });
         });
-        contentWrap.appendChild(linkTitle);
+        contentWrap.appendChild(subTitle);
+      }
+
+      const bodyText = cleanBody || rawTitle;
+      if (bodyText) {
+        const bodyP = document.createElement('p');
+        bodyP.className = 'saber-body-text';
+        bodyP.textContent = bodyText;
+        bodyP.addEventListener('click', () => {
+          openReaderModal({ ...post, body: cleanBody });
+        });
+        contentWrap.appendChild(bodyP);
       }
 
       if (newsAttachment) {

@@ -103,6 +103,7 @@
     features: new Set(),
     editingPostId: null,
     citingPost: null,
+    repostingNews: null,
     activityTab: 'notifications',
     visitorPreview: false,
     reportTarget: null
@@ -255,7 +256,61 @@
     }
   }
 
-  function createPostCard(post) {
+  const BLOCKED_NEWS_KEY = 'yby_blocked_news_sources_v1';
+  const NEWS_MARKER = '[yby-noticia]';
+
+  function getBlockedNewsSources() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(BLOCKED_NEWS_KEY) || '[]');
+      return new Set(Array.isArray(raw) ? raw : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function blockNewsSource(key) {
+    if (!key) return;
+    const set = getBlockedNewsSources();
+    set.add(String(key).toLowerCase());
+    try { localStorage.setItem(BLOCKED_NEWS_KEY, JSON.stringify([...set])); } catch (_) {}
+  }
+
+  function parseNewsAttachment(rawBody) {
+    const text = String(rawBody || '');
+    const idx = text.indexOf(NEWS_MARKER);
+    if (idx === -1) return { cleanBody: text, newsAttachment: null };
+    const cleanBody = text.slice(0, idx).trim();
+    const jsonPart = text.slice(idx + NEWS_MARKER.length).trim();
+    try {
+      const parsed = JSON.parse(jsonPart);
+      if (parsed && parsed.title) return { cleanBody, newsAttachment: parsed };
+    } catch (_) {}
+    return { cleanBody: text, newsAttachment: null };
+  }
+
+  function checkDailyRepostLimit() {
+    if (!state.profile) return { ok: true };
+    const obsUntil = state.profile.observation_until ? Date.parse(state.profile.observation_until) : 0;
+    const dailyLimit = obsUntil > Date.now() ? 1 : 3;
+    const todayStr = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+    const countToday = (state.dbPosts || []).filter((p) => {
+      if (p.authorId !== state.profile.id) return false;
+      const pDay = p.createdAt ? new Date(p.createdAt).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '';
+      if (pDay !== todayStr) return false;
+      return Boolean(p.citedPost || parseNewsAttachment(p.body).newsAttachment);
+    }).length;
+    if (countToday >= dailyLimit) {
+      return {
+        ok: false,
+        error: `Limite diário de ${dailyLimit} repostagem(ns)/citação(ões) atingido.`
+      };
+    }
+    return { ok: true };
+  }
+
+  function createPostCard(post, opts = {}) {
+    const isNewsFeed = Boolean(opts && opts.isNewsFeed);
+    const { cleanBody, newsAttachment } = parseNewsAttachment(post.body);
     const card = document.createElement('article');
     card.className = 'saber-card';
 
@@ -325,67 +380,125 @@
     // Conteúdo (recolhido se houver Aviso de Conteúdo CW)
     const contentWrap = document.createElement('div');
 
-    if (post.videoUrl) {
-      const mediaWrap = document.createElement('div');
-      mediaWrap.className = 'saber-media-wrap';
-      const vid = document.createElement('video');
-      vid.className = 'saber-media-video';
-      vid.controls = true;
-      vid.playsInline = true;
-      vid.preload = 'metadata';
-      if (post.videoPoster) vid.poster = post.videoPoster;
-      vid.src = post.videoUrl;
-      mediaWrap.appendChild(vid);
-      contentWrap.appendChild(mediaWrap);
-    } else if (post.imageUrl) {
-      const mediaWrap = document.createElement('div');
-      mediaWrap.className = 'saber-media-wrap';
-      const img = document.createElement('img');
-      img.className = post.sensitive ? 'saber-media-img is-blurred' : 'saber-media-img';
-      img.src = post.imageUrl;
-      img.alt = post.imageAlt || 'Mídia da postagem';
-      img.loading = 'lazy';
-      mediaWrap.appendChild(img);
+    if (isNewsFeed) {
+      const compactRow = document.createElement('div');
+      compactRow.className = 'news-compact-body';
 
-      if (post.sensitive) {
-        const revealBtn = document.createElement('button');
-        revealBtn.type = 'button';
-        revealBtn.className = 'saber-sensitive-btn';
-        revealBtn.textContent = 'Mídia sensível • Ver imagem';
-        revealBtn.addEventListener('click', () => {
-          img.classList.remove('is-blurred');
-          revealBtn.remove();
-        });
-        mediaWrap.appendChild(revealBtn);
-      }
-      contentWrap.appendChild(mediaWrap);
-    }
-
-    if (post.linkUrl && root.YbySaberes) {
-      const facade = root.YbySaberes.buildVideoFacade(post.linkUrl);
-      if (facade) {
-        contentWrap.appendChild(facade);
-      } else {
-        const extLink = document.createElement('a');
-        extLink.className = 'saber-origin-link';
-        extLink.href = post.linkUrl;
-        extLink.target = '_blank';
-        extLink.rel = 'noopener noreferrer';
-        extLink.textContent = 'Abrir referência externa ↗';
-        contentWrap.appendChild(extLink);
-      }
-    }
-
-    const excerptText = post.title || (post.body ? (post.body.length > 150 ? post.body.slice(0, 147) + '...' : post.body) : '');
-    if (excerptText) {
+      const excerptText = post.title || (cleanBody ? (cleanBody.length > 150 ? cleanBody.slice(0, 147) + '...' : cleanBody) : '');
       const linkTitle = document.createElement('button');
       linkTitle.type = 'button';
-      linkTitle.className = 'saber-headline-btn';
+      linkTitle.className = 'saber-headline-btn news-compact-title';
       linkTitle.textContent = excerptText;
       linkTitle.addEventListener('click', () => {
         openReaderModal(post);
       });
-      contentWrap.appendChild(linkTitle);
+      compactRow.appendChild(linkTitle);
+
+      if (post.imageUrl) {
+        const thumb = document.createElement('img');
+        thumb.className = 'news-compact-thumb';
+        thumb.src = post.imageUrl;
+        thumb.alt = post.imageAlt || post.title || 'Miniatura da notícia';
+        thumb.loading = 'lazy';
+        thumb.addEventListener('error', () => { thumb.remove(); });
+        compactRow.appendChild(thumb);
+      }
+
+      contentWrap.appendChild(compactRow);
+    } else {
+      if (post.videoUrl) {
+        const mediaWrap = document.createElement('div');
+        mediaWrap.className = 'saber-media-wrap';
+        const vid = document.createElement('video');
+        vid.className = 'saber-media-video';
+        vid.controls = true;
+        vid.playsInline = true;
+        vid.preload = 'metadata';
+        if (post.videoPoster) vid.poster = post.videoPoster;
+        vid.src = post.videoUrl;
+        mediaWrap.appendChild(vid);
+        contentWrap.appendChild(mediaWrap);
+      } else if (post.imageUrl && !newsAttachment) {
+        const mediaWrap = document.createElement('div');
+        mediaWrap.className = 'saber-media-wrap';
+        const img = document.createElement('img');
+        img.className = post.sensitive ? 'saber-media-img is-blurred' : 'saber-media-img';
+        img.src = post.imageUrl;
+        img.alt = post.imageAlt || 'Mídia da postagem';
+        img.loading = 'lazy';
+        mediaWrap.appendChild(img);
+
+        if (post.sensitive) {
+          const revealBtn = document.createElement('button');
+          revealBtn.type = 'button';
+          revealBtn.className = 'saber-sensitive-btn';
+          revealBtn.textContent = 'Mídia sensível • Ver imagem';
+          revealBtn.addEventListener('click', () => {
+            img.classList.remove('is-blurred');
+            revealBtn.remove();
+          });
+          mediaWrap.appendChild(revealBtn);
+        }
+        contentWrap.appendChild(mediaWrap);
+      }
+
+      if (post.linkUrl && !newsAttachment && root.YbySaberes) {
+        const facade = root.YbySaberes.buildVideoFacade(post.linkUrl);
+        if (facade) {
+          contentWrap.appendChild(facade);
+        } else {
+          const extLink = document.createElement('a');
+          extLink.className = 'saber-origin-link';
+          extLink.href = post.linkUrl;
+          extLink.target = '_blank';
+          extLink.rel = 'noopener noreferrer';
+          extLink.textContent = 'Abrir referência externa ↗';
+          contentWrap.appendChild(extLink);
+        }
+      }
+
+      const excerptText = post.title || (cleanBody ? (cleanBody.length > 150 ? cleanBody.slice(0, 147) + '...' : cleanBody) : '');
+      if (excerptText) {
+        const linkTitle = document.createElement('button');
+        linkTitle.type = 'button';
+        linkTitle.className = 'saber-headline-btn';
+        linkTitle.textContent = excerptText;
+        linkTitle.addEventListener('click', () => {
+          openReaderModal({ ...post, body: cleanBody });
+        });
+        contentWrap.appendChild(linkTitle);
+      }
+
+      if (newsAttachment) {
+        const attachCard = document.createElement('div');
+        attachCard.className = 'saber-cited-card saber-news-attach';
+        const info = document.createElement('div');
+        info.className = 'saber-news-attach-info';
+        const srcEl = document.createElement('div');
+        srcEl.className = 'doc-meta';
+        srcEl.textContent = newsAttachment.source || 'Notícia';
+        const linkEl = document.createElement('a');
+        linkEl.className = 'saber-news-attach-link';
+        linkEl.href = newsAttachment.url || post.linkUrl || '#';
+        linkEl.target = '_blank';
+        linkEl.rel = 'noopener noreferrer';
+        linkEl.textContent = newsAttachment.title;
+        info.appendChild(srcEl);
+        info.appendChild(linkEl);
+        attachCard.appendChild(info);
+
+        const thumbSrc = newsAttachment.image || post.imageUrl;
+        if (thumbSrc) {
+          const thumbEl = document.createElement('img');
+          thumbEl.className = 'saber-news-attach-thumb';
+          thumbEl.src = thumbSrc;
+          thumbEl.alt = newsAttachment.title || 'Notícia';
+          thumbEl.loading = 'lazy';
+          thumbEl.addEventListener('error', () => { thumbEl.remove(); });
+          attachCard.appendChild(thumbEl);
+        }
+        contentWrap.appendChild(attachCard);
+      }
     }
 
     if (post.citedPost) {
@@ -544,6 +657,25 @@
     });
 
     iconActions.appendChild(heartBtn);
+    if (isNewsFeed) {
+      const repostBtn = document.createElement('button');
+      repostBtn.type = 'button';
+      repostBtn.className = 'card-icon-btn';
+      repostBtn.title = 'Repostar em Saberes e Pensamentos';
+      repostBtn.setAttribute('aria-label', 'Repostar em Saberes e Pensamentos');
+      repostBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
+      repostBtn.addEventListener('click', () => {
+        if (!state.user) return openModal('modal-auth');
+        if (!state.profile) return openProfileEditor();
+        const limCheck = checkDailyRepostLimit();
+        if (!limCheck.ok) {
+          showNotice('Limite diário', limCheck.error);
+          return;
+        }
+        openPublishModal(null, null, post);
+      });
+      iconActions.appendChild(repostBtn);
+    }
     iconActions.appendChild(hideBtn);
     iconActions.appendChild(commentBtn);
     iconActions.appendChild(saveBtn);
@@ -709,6 +841,24 @@
 
     const isOwnPost = Boolean(state.profile && post.authorId && post.authorId === state.profile.id);
     if (!isOwnPost) {
+      const rightFooter = document.createElement('div');
+      rightFooter.className = 'saber-footer-actions-right';
+
+      if (isNewsFeed) {
+        const blockNewsBtn = document.createElement('button');
+        blockNewsBtn.type = 'button';
+        blockNewsBtn.className = 'saber-report-discrete';
+        blockNewsBtn.title = 'Bloquear esta fonte';
+        blockNewsBtn.setAttribute('aria-label', 'Bloquear esta fonte');
+        blockNewsBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg><span>Bloquear</span>';
+        blockNewsBtn.addEventListener('click', () => {
+          const sourceKey = (post.authorHandle || post.authorName || '').toLowerCase();
+          blockNewsSource(sourceKey);
+          renderNoticiasFeed();
+        });
+        rightFooter.appendChild(blockNewsBtn);
+      }
+
       const reportBtn = document.createElement('button');
       reportBtn.type = 'button';
       reportBtn.className = 'saber-report-discrete';
@@ -721,7 +871,8 @@
         const targetId = String(post.id || post.originUrl || post.authorHandle || 'post');
         openReportModal(post.citedPost ? 'citation' : 'post', targetId);
       });
-      dateRow.appendChild(reportBtn);
+      rightFooter.appendChild(reportBtn);
+      dateRow.appendChild(rightFooter);
     }
 
     card.appendChild(dateRow);
@@ -826,7 +977,10 @@
     const feed = document.getElementById('noticias-feed');
     if (!feed) return;
 
+    const blockedNews = getBlockedNewsSources();
     const combined = sortPostsByDateDesc([...state.noticiasYby, ...state.noticiasFediverso]).filter((p) => {
+      const sourceKey = (p.authorHandle || p.authorName || '').toLowerCase();
+      if (sourceKey && blockedNews.has(sourceKey)) return false;
       if (state.newsFilter === 'blog') return p.origin === 'blog';
       if (state.newsFilter === 'fediverso') return p.origin === 'fediverso';
       return true;
@@ -839,7 +993,7 @@
     }
 
     combined.slice(0, 30).forEach((item) => {
-      feed.appendChild(createPostCard(item));
+      feed.appendChild(createPostCard(item, { isNewsFeed: true }));
     });
   }
 
@@ -975,7 +1129,7 @@
     });
   }
 
-  function openPublishModal(postToEdit, postToCite) {
+  function openPublishModal(postToEdit, postToCite, newsToRepost) {
     if (!state.user) return openModal('modal-auth');
     if (!state.profile) return openProfileEditor();
     populateAxisSelect();
@@ -994,9 +1148,28 @@
       citedPreview.classList.add('hidden');
     }
 
-    if (postToCite) {
+    if (newsToRepost) {
+      state.editingPostId = null;
+      state.citingPost = null;
+      state.repostingNews = newsToRepost;
+      if (titleEl) titleEl.textContent = 'Repostar em Saberes e Pensamentos';
+      if (bodyEl) bodyEl.placeholder = 'O que isto te fez pensar? (mín. 4 palavras e 40 caracteres)';
+      if (allowWrap) allowWrap.classList.add('hidden');
+      if (citedPreview) {
+        const strong = document.createElement('strong');
+        strong.textContent = newsToRepost.authorName || 'Notícia';
+        const p = document.createElement('p');
+        p.textContent = newsToRepost.title || newsToRepost.body || '';
+        citedPreview.appendChild(strong);
+        citedPreview.appendChild(p);
+        citedPreview.classList.remove('hidden');
+      }
+      const linkInput = document.getElementById('pub-link');
+      if (linkInput && newsToRepost.originUrl) linkInput.value = newsToRepost.originUrl;
+    } else if (postToCite) {
       state.editingPostId = null;
       state.citingPost = postToCite;
+      state.repostingNews = null;
       if (titleEl) titleEl.textContent = 'Citar na Praça';
       if (bodyEl) bodyEl.placeholder = 'O que isto te fez pensar?';
       if (allowWrap) allowWrap.classList.add('hidden');
@@ -1016,6 +1189,7 @@
     } else if (postToEdit) {
       state.editingPostId = postToEdit.id;
       state.citingPost = null;
+      state.repostingNews = null;
       if (titleEl) titleEl.textContent = 'Editar Saber';
       if (bodyEl) bodyEl.placeholder = 'Compartilhe uma reflexão, prática ou conhecimento...';
       if (allowWrap) allowWrap.classList.toggle('hidden', Boolean(postToEdit.citedPost));
@@ -1028,6 +1202,7 @@
     } else {
       state.editingPostId = null;
       state.citingPost = null;
+      state.repostingNews = null;
       if (titleEl) titleEl.textContent = 'Publicar em Saberes';
       if (bodyEl) bodyEl.placeholder = 'Compartilhe uma reflexão, prática ou conhecimento...';
       if (allowWrap) allowWrap.classList.remove('hidden');
@@ -1051,7 +1226,15 @@
     const allowCitations = document.getElementById('pub-allow-citations')?.checked !== false;
     const fileInput = document.getElementById('pub-image');
 
-    if (state.citingPost && root.YbySaberes) {
+    if ((state.citingPost || state.repostingNews) && root.YbySaberes) {
+      const limCheck = checkDailyRepostLimit();
+      if (!limCheck.ok) {
+        if (fb) {
+          fb.textContent = limCheck.error;
+          fb.classList.remove('hidden');
+        }
+        return;
+      }
       const lim = state.config?.limites || {};
       const check = root.YbySaberes.validateCitationReflection(
         body,
@@ -1094,15 +1277,32 @@
         const { error } = await sb.from('posts').update(patch).eq('id', state.editingPostId);
         if (error) throw error;
       } else {
+        let finalBody = body;
+        let finalLink = linkUrl;
+        let finalImage = imagePath || null;
+        if (state.repostingNews) {
+          const n = state.repostingNews;
+          const newsUrl = finalLink || n.originUrl || '';
+          const newsImg = /^https?:\/\//i.test(n.imageUrl || '') ? n.imageUrl : '';
+          const meta = {
+            title: n.title || (n.body ? n.body.slice(0, 140) : 'Notícia'),
+            source: n.authorName || 'Notícia',
+            url: newsUrl,
+            image: newsImg
+          };
+          finalBody = `${body.trim()}\n\n${NEWS_MARKER}${JSON.stringify(meta)}`;
+          finalLink = newsUrl || null;
+          if (!finalImage && newsImg) finalImage = newsImg;
+        }
         const payload = {
           author_id: state.profile.id,
-          body,
-          image_path: imagePath || null,
-          link_url: linkUrl,
+          body: finalBody,
+          image_path: finalImage,
+          link_url: finalLink,
           axis,
           cw_text: cwText,
           license,
-          allow_citations: state.citingPost ? false : allowCitations
+          allow_citations: (state.citingPost || state.repostingNews) ? false : allowCitations
         };
         if (state.citingPost) {
           payload.cited_post_id = state.citingPost.id;
@@ -1111,11 +1311,16 @@
         if (error) throw error;
       }
 
+      const wasNewsRepost = Boolean(state.repostingNews);
       closeModal('modal-publish-saber');
       state.editingPostId = null;
       state.citingPost = null;
+      state.repostingNews = null;
       await loadDbPosts();
       await loadMyActivityUI();
+      if (wasNewsRepost) {
+        showNotice('Repostado!', 'Sua reflexão com a notícia foi publicada em Saberes e Pensamentos.');
+      }
     } catch (err) {
       if (fb) {
         fb.textContent = root.YbySaberes ? root.YbySaberes.translateDbError(err) : (err.message || 'Erro ao publicar.');

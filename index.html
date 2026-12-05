@@ -571,9 +571,13 @@
           <option value="direitos autorais">Direitos autorais</option>
           <option value="outro">Outro</option>
         </select>
-        <label for="report-details">Detalhes (opcional)</label>
-        <textarea id="report-details" rows="3" maxlength="400"></textarea>
-        <button type="submit" class="btn-primary">Enviar denúncia</button>
+        <label for="report-details">Por que você está denunciando?</label>
+        <textarea id="report-details" rows="3" maxlength="400" required placeholder="Explique brevemente por que está denunciando..."></textarea>
+        <label style="display:flex;align-items:flex-start;gap:8px;font-size:0.86rem;line-height:1.35;cursor:pointer;">
+          <input type="checkbox" id="report-good-faith" required style="margin-top:3px;" />
+          <span>Afirmo que esta denúncia é verdadeira e que a minha intenção não é prejudicar o perfil.</span>
+        </label>
+        <button type="submit" class="btn-primary">Denunciar</button>
       </form>
     </div>
   </div>

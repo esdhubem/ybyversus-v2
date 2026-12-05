@@ -1812,6 +1812,7 @@
 
   function openReportModal(targetType, targetId) {
     state.reportTarget = { targetType, targetId };
+    document.getElementById('form-report')?.reset();
     openModal('modal-report');
   }
 
@@ -2034,13 +2035,23 @@
       e.preventDefault();
       const sb = root.YbySupabase.getClient();
       if (!sb || !state.profile || !state.reportTarget) return;
-      await sb.from('reports').insert({
+      const details = document.getElementById('report-details')?.value.trim() || '';
+      const goodFaith = Boolean(document.getElementById('report-good-faith')?.checked);
+      if (!details || !goodFaith) {
+        showNotice('Denunciar', 'Escreva o motivo da denúncia e marque a confirmação de veracidade para continuar.');
+        return;
+      }
+      const { error } = await sb.from('reports').insert({
         reporter_id: state.profile.id,
         target_type: state.reportTarget.targetType,
         target_id: state.reportTarget.targetId,
         category: document.getElementById('report-category').value,
-        details: document.getElementById('report-details').value.trim()
+        details
       });
+      if (error) {
+        showNotice('Denunciar', root.YbySaberes ? root.YbySaberes.translateDbError(error) : 'Não foi possível enviar a denúncia.');
+        return;
+      }
       closeModal('modal-report');
       showNotice('Denúncia enviada', 'Sua denúncia foi registrada para análise da Administração.');
     });

@@ -1591,3 +1591,11 @@ html[data-theme="dark"] .news-compact-title {
   object-fit: cover;
   flex-shrink: 0;
 }
+
+.quick-post-section {
+  padding: 10px 14px 4px;
+}
+
+.quick-post-bar {
+  margin-top: 0;
+}

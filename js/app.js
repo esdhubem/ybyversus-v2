@@ -2159,6 +2159,38 @@
       confirmPendingBlock();
     });
 
+    document.getElementById('form-quick-post')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.user) return openModal('modal-auth');
+      if (!state.profile) return openProfileEditor();
+      const input = document.getElementById('quick-post-input');
+      const body = input ? input.value.trim() : '';
+      if (!body) {
+        openPublishModal();
+        return;
+      }
+      const sb = root.YbySupabase.getClient();
+      if (!sb) return;
+      const defaultAxis = (Array.isArray(state.config?.eixos) && state.config.eixos[0]) || 'Geral';
+      const { error } = await sb.from('posts').insert({
+        author_id: state.profile.id,
+        body,
+        image_path: null,
+        link_url: null,
+        axis: defaultAxis,
+        cw_text: null,
+        license: 'CC BY-NC-SA',
+        allow_citations: true
+      });
+      if (error) {
+        showNotice('Publicar em Saberes', root.YbySaberes ? root.YbySaberes.translateDbError(error) : 'Não foi possível publicar.');
+        return;
+      }
+      if (input) input.value = '';
+      await loadDbPosts();
+      await loadMyActivityUI();
+    });
+
     document.querySelectorAll('.nav-item').forEach((btn) => {
       btn.addEventListener('click', () => {
         window.location.hash = `#${btn.dataset.view}`;

@@ -5,6 +5,6 @@
   { "id": "videos", "titulo": "Vídeos", "url": "" },
   { "id": "musicas", "titulo": "Músicas", "url": "" },
   { "id": "tv", "titulo": "TV", "url": "" },
-  { "id": "praticas-integrativas", "titulo": "Práticas Integrativas", "url": "" },
+  { "id": "praticas-integrativas", "titulo": "Pesquisas Integrativas", "url": "https://ybyversus.org/praticas-integrativas/" },
   { "id": "enciclowiki", "titulo": "Enciclowiki", "url": "" }
 ]
